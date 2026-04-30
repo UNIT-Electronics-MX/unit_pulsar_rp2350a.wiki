@@ -6,7 +6,7 @@ Welcome! Complete guides to validate and integrate all RP2350 subsystems.
 
 ---
 
-## 📚 Chapter Overview
+## Chapter Overview
 
 | # | Chapter | Topic | Hardware | Time |
 |---|---------|-------|----------|------|
@@ -19,7 +19,7 @@ Welcome! Complete guides to validate and integrate all RP2350 subsystems.
 
 ---
 
-## 🎯 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Arduino IDE 2.0+ with Arduino-Pico board support
@@ -58,7 +58,7 @@ void loop() {
 
 ---
 
-## 🗺️ Recommended Learning Paths
+## Recommended Learning Paths
 
 ### New to RP2350?
 1. [Chapter 0: Getting Started](./0_Getting_Started) - Setup
@@ -72,14 +72,14 @@ void loop() {
 Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 ### Have Specific Hardware?
-- **Only display?** → Chapters 2 + 5
-- **Only storage?** → Chapters 1 + 5
-- **Only sensors?** → Chapters 4 + 5
-- **Everything?** → Follow all chapters in order
+- **Only display?** -> Chapters 2 + 5
+- **Only storage?** -> Chapters 1 + 5
+- **Only sensors?** -> Chapters 4 + 5
+- **Everything?** -> Follow all chapters in order
 
 ---
 
-## 🔧 Hardware Reference
+## Hardware Reference
 
 | Subsystem | GPIO | Protocol | Notes |
 |-----------|------|----------|-------|
@@ -90,7 +90,7 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 ---
 
-## ⚡ Common Issues
+## Common Issues
 
 | Problem | Solution |
 |---------|----------|
@@ -102,7 +102,7 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 ---
 
-## 📊 Documentation Stats
+## Documentation Stats
 
 - **Total chapters**: 6
 - **Working examples**: 40+
@@ -111,7 +111,7 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 ---
 
-## 🔗 Resources
+## Resources
 
 - [RP2350 Datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf)
 - [Arduino-Pico Docs](https://arduino-pico.readthedocs.io/)
@@ -120,15 +120,15 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 ---
 
-## 💡 Each Chapter Includes
+## Each Chapter Includes
 
-✅ Complete working code examples  
-✅ Expected output and test procedures  
-✅ Hardware configuration details  
-✅ Step-by-step tutorials  
-✅ Troubleshooting guides  
-✅ Performance optimization tips  
-✅ Memory considerations  
+[OK] Complete working code examples  
+[OK] Expected output and test procedures  
+[OK] Hardware configuration details  
+[OK] Step-by-step tutorials  
+[OK] Troubleshooting guides  
+[OK] Performance optimization tips  
+[OK] Memory considerations  
 
 ---
 
@@ -136,4 +136,4 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 **Questions?** Check the troubleshooting section in each chapter or review the code comments.
 
-🚀 **Happy Coding!**
+ **Happy Coding!**

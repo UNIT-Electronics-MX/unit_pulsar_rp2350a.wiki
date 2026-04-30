@@ -48,14 +48,14 @@ void setup() {
   
   // Initialize the display
   if (!display.begin()) {
-    Serial.println("❌ ERROR: Display initialization failed");
+    Serial.println("[ERROR] ERROR: Display initialization failed");
     Serial.println("   - Check GPIO wiring");
     Serial.println("   - Verify library installation");
     Serial.println("   - Try reconnecting HDMI cable");
     while (1) delay(100);  // Halt
   }
   
-  Serial.println("✅ Display initialized");
+  Serial.println("[OK] Display initialized");
   
   // Clear screen (black)
   display.fillScreen(0x0000);
@@ -63,7 +63,7 @@ void setup() {
   // Draw test pattern
   drawTestPattern();
   
-  Serial.println("✅ Test pattern displayed");
+  Serial.println("[OK] Test pattern displayed");
 }
 
 void drawTestPattern() {
@@ -159,7 +159,7 @@ void setup() {
   while (!Serial) delay(10);
   
   if (!display.begin()) {
-    Serial.println("❌ Display failed");
+    Serial.println("[ERROR] Display failed");
     while (1) delay(100);
   }
   
@@ -260,7 +260,7 @@ Rendering can be CPU-intensive. Here's how to optimize:
 
 ```cpp
 void loop() {
-  // ❌ BAD: Updates all 76,800 pixels every 30ms
+  // [ERROR] BAD: Updates all 76,800 pixels every 30ms
   display.fillScreen(0x0000);  // Clears entire screen
   drawContent();
   delay(30);  // 33 FPS = 95% CPU usage
@@ -275,7 +275,7 @@ const unsigned long UPDATE_INTERVAL = 100;  // 10 FPS instead of 33
 
 void loop() {
   if (millis() - lastUpdate >= UPDATE_INTERVAL) {
-    // ✅ GOOD: Only clear areas that change
+    // [OK] GOOD: Only clear areas that change
     display.fillRect(60, 60, 200, 120, 0x0000);   // Clear content area
     display.fillRect(0, 0, 320, 15, 0x0000);      // Clear top bar
     display.fillRect(0, 225, 320, 15, 0x0000);    // Clear bottom bar
@@ -380,12 +380,12 @@ void setup() {
   Serial.begin(115200);
   
   if (!display.begin()) {
-    Serial.println("❌ Display failed");
+    Serial.println("[ERROR] Display failed");
     while (1) delay(100);
   }
   
   display.fillScreen(0x0000);
-  Serial.println("✅ System monitor started");
+  Serial.println("[OK] System monitor started");
 }
 
 void loop() {
@@ -415,5 +415,5 @@ void loop() {
 
 ## Next Steps
 
-✅ **Completed**: HDMI/DVI video output validation  
+[OK] **Completed**: HDMI/DVI video output validation  
 ➜ **Next**: [Chapter 3: External PSRAM Memory](./chapter-03-psram-memory.md)

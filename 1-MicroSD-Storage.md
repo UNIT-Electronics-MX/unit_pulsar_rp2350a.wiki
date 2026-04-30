@@ -17,7 +17,7 @@ The MicroSD interface uses SDIO protocol on standard SPI pins.
 
 - **MicroSD Card**: Must be formatted as FAT32
 - **Library**: SDFS (native RP2040/RP2350 core)
-- ⚠️ **Important**: Avoid SdFat-Adafruit Fork to prevent symbol conflicts
+-  **Important**: Avoid SdFat-Adafruit Fork to prevent symbol conflicts
 
 ## Step 1: Basic Initialization Test
 
@@ -52,18 +52,18 @@ void setup() {
   cfg.setSPI(SPI);
   
   if (!SDFS.setConfig(cfg)) {
-    Serial.println("❌ ERROR: Failed to set SDFS config");
+    Serial.println("[ERROR] ERROR: Failed to set SDFS config");
     return;
   }
   
   if (!SDFS.begin()) {
-    Serial.println("❌ ERROR: SD card not initialized");
+    Serial.println("[ERROR] ERROR: SD card not initialized");
     Serial.println("   - Check FAT32 format");
     Serial.println("   - Verify GPIO wiring");
     return;
   }
   
-  Serial.println("✅ SD card initialized successfully");
+  Serial.println("[OK] SD card initialized successfully");
   
   // Get SD card size
   uint64_t cardSize = SDFS.totalBytes();
@@ -86,14 +86,14 @@ void loop() {
 
 1. Open **Serial Monitor** (115200 baud)
 2. Upload the code
-3. Verify you see `✅ SD card initialized successfully`
+3. Verify you see `[OK] SD card initialized successfully`
 4. Check the card size output
 
 ### Expected Output
 
 ```
 Initializing SD card...
-✅ SD card initialized successfully
+[OK] SD card initialized successfully
 Card Size: 16 MB
 Used Space: 0 MB
 ```
@@ -130,18 +130,18 @@ void setup() {
   cfg.setSPI(SPI);
   
   if (!SDFS.setConfig(cfg) || !SDFS.begin()) {
-    Serial.println("❌ SD initialization failed");
+    Serial.println("[ERROR] SD initialization failed");
     return;
   }
   
-  Serial.println("✅ SD card ready");
+  Serial.println("[OK] SD card ready");
   
   // === WRITE OPERATION ===
   Serial.println("\nWriting to file...");
   File myFile = SDFS.open("/test.txt", "w");
   
   if (!myFile) {
-    Serial.println("❌ ERROR: Could not create file");
+    Serial.println("[ERROR] ERROR: Could not create file");
     return;
   }
   
@@ -152,18 +152,18 @@ void setup() {
   
   // CRITICAL: Call flush() to ensure data integrity
   if (!myFile.flush()) {
-    Serial.println("❌ ERROR: Flush failed");
+    Serial.println("[ERROR] ERROR: Flush failed");
   }
   
   myFile.close();
-  Serial.println("✅ File written successfully");
+  Serial.println("[OK] File written successfully");
   
   // === READ OPERATION ===
   Serial.println("\nReading from file...");
   myFile = SDFS.open("/test.txt", "r");
   
   if (!myFile) {
-    Serial.println("❌ ERROR: Could not open file");
+    Serial.println("[ERROR] ERROR: Could not open file");
     return;
   }
   
@@ -173,7 +173,7 @@ void setup() {
   }
   
   myFile.close();
-  Serial.println("\n✅ File read successfully");
+  Serial.println("\n[OK] File read successfully");
 }
 
 void loop() {
@@ -191,17 +191,17 @@ void loop() {
 ### Expected Output
 
 ```
-✅ SD card ready
+[OK] SD card ready
 
 Writing to file...
-✅ File written successfully
+[OK] File written successfully
 
 Reading from file...
 Content:
 RP2350 Test Line 1
 RP2350 Test Line 2
 Timestamp: 152
-✅ File read successfully
+[OK] File read successfully
 ```
 
 ---
@@ -275,7 +275,7 @@ void setup() {
   cfg.setSPI(SPI);
   
   if (!SDFS.setConfig(cfg) || !SDFS.begin()) {
-    Serial.println("❌ SD initialization failed");
+    Serial.println("[ERROR] SD initialization failed");
     return;
   }
   
@@ -326,7 +326,7 @@ void logData() {
   File logFile = SDFS.open("/data_log.csv", "a");
   
   if (!logFile) {
-    Serial.println("❌ Could not open log file");
+    Serial.println("[ERROR] Could not open log file");
     return;
   }
   
@@ -340,7 +340,7 @@ void logData() {
   logFile.flush();
   logFile.close();
   
-  Serial.print("✅ Data logged (");
+  Serial.print("[OK] Data logged (");
   Serial.print(logCounter);
   Serial.println(" entries)");
 }
@@ -360,7 +360,7 @@ void setup() {
   cfg.setSPI(SPI);
   
   if (!SDFS.setConfig(cfg) || !SDFS.begin()) {
-    Serial.println("❌ SD initialization failed");
+    Serial.println("[ERROR] SD initialization failed");
     return;
   }
   
@@ -398,13 +398,13 @@ void loop() {
 Each open file consumes **2-4 KB** of SRAM. Be careful when opening multiple files simultaneously.
 
 ```cpp
-// ❌ BAD: Wastes memory
+// [ERROR] BAD: Wastes memory
 File f1 = SDFS.open("/file1.txt", "r");
 File f2 = SDFS.open("/file2.txt", "r");
 File f3 = SDFS.open("/file3.txt", "r");
 // 6-12 KB consumed!
 
-// ✅ GOOD: Open one at a time
+// [OK] GOOD: Open one at a time
 File f1 = SDFS.open("/file1.txt", "r");
 // ... use f1 ...
 f1.close();
@@ -429,7 +429,7 @@ f.close();
 Your card **must be FAT32 formatted**. Other formats like exFAT or NTFS are not supported.
 
 To format on Windows:
-1. Right-click SD card → Format
+1. Right-click SD card -> Format
 2. File System: **FAT32**
 3. Allocation Unit Size: Default
 
@@ -449,5 +449,5 @@ To format on Windows:
 
 ## Next Steps
 
-✅ **Completed**: MicroSD subsystem validation  
+[OK] **Completed**: MicroSD subsystem validation  
 ➜ **Next**: [Chapter 2: HDMI/DVI Video Output](./chapter-02-hdmi-video.md)

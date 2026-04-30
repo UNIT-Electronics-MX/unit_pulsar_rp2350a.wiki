@@ -55,7 +55,7 @@ PULSAR is a development platform based on the Raspberry Pi RP2350 microcontrolle
 1. Go to **Tools > PSRAM CS**
 2. Select **"GPIO 0"**
 
-⚠️ **This step is mandatory** - Without it, your external 8MB memory won't work.
+ **This step is mandatory** - Without it, your external 8MB memory won't work.
 
 ### Step 4: Select Serial Port
 
@@ -180,7 +180,7 @@ Learn to:
 
 **New to RP2350?** Follow this order:
 
-1. ✅ **Start here**: [Chapter 3 - PSRAM Memory](./chapter-03-psram-memory.md)
+1. [OK] **Start here**: [Chapter 3 - PSRAM Memory](./chapter-03-psram-memory.md)
    - Best for understanding memory architecture
    - Least hardware dependencies
 
@@ -196,7 +196,7 @@ Learn to:
    - Sensor integration
    - External devices
 
-5. ✅ **Finally**: [Chapter 5 - Complete Demo](./chapter-05-complete-demo.md)
+5. [OK] **Finally**: [Chapter 5 - Complete Demo](./chapter-05-complete-demo.md)
    - Put it all together
    - Troubleshoot integration issues
 
@@ -331,7 +331,7 @@ Before you start:
 
 ---
 
-🎉 **You're ready!** Pick a chapter and start coding! 
+ **You're ready!** Pick a chapter and start coding! 
 
 Any questions? Check the troubleshooting section above or refer to the specific chapter for more details.
 

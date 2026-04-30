@@ -20,12 +20,12 @@ This chapter shows how to integrate everything while maintaining stability.
 **Problem**: Without proper PSRAM usage, the system crashes after 1-2 minutes.
 
 ```cpp
-// ❌ WRONG: Large buffers in SRAM
+// [ERROR] WRONG: Large buffers in SRAM
 uint8_t psramBuffer[262144];              // 256 KB wasted SRAM!
 uint8_t testData[10240];                  // 10 KB in SRAM
 uint16_t framebuffer[320*240] = {...};    // 153 KB in SRAM
 
-// ✅ CORRECT: Buffers in PSRAM
+// [OK] CORRECT: Buffers in PSRAM
 uint8_t psramBuffer[262144] PSRAM;        // 256 KB in external memory
 uint8_t testData[10240] PSRAM;            // 10 KB in external memory
 uint16_t framebuffer[320*240] PSRAM={}; // 153 KB in external memory
@@ -38,14 +38,14 @@ uint16_t framebuffer[320*240] PSRAM={}; // 153 KB in external memory
 **Problem**: Updating 76,800 pixels every 30ms consumes 95% CPU.
 
 ```cpp
-// ❌ WRONG: Full screen update at high FPS
+// [ERROR] WRONG: Full screen update at high FPS
 void loop() {
   display.fillScreen(0x0000);  // 76,800 pixels
   drawContent();
-  delay(30);  // 33 FPS → 95% CPU
+  delay(30);  // 33 FPS -> 95% CPU
 }
 
-// ✅ CORRECT: Partial updates at lower FPS
+// [OK] CORRECT: Partial updates at lower FPS
 void loop() {
   if (millis() - lastUpdate >= 100) {     // 10 FPS
     display.fillRect(60, 60, 200, 120, 0x0000);   // Update only content area
@@ -65,12 +65,12 @@ void loop() {
 **Problem**: Continuous PSRAM validation consumes RAM and CPU.
 
 ```cpp
-// ❌ WRONG: PSRAM test every 10 seconds during operation
+// [ERROR] WRONG: PSRAM test every 10 seconds during operation
 if (millis() - lastTest > 10000) {
   testPSRAM();  // Allocates temp memory, blocks application
 }
 
-// ✅ CORRECT: Disable PSRAM tests during normal operation
+// [OK] CORRECT: Disable PSRAM tests during normal operation
 bool enablePSRAMTests = false;  // Disabled by default
 unsigned long psramTestInterval = 60000;  // 60s if enabled
 
@@ -89,14 +89,14 @@ void loop() {
 **Problem**: No time for system tasks (watchdog, garbage collection).
 
 ```cpp
-// ❌ WRONG: No yields, watchdog could timeout
+// [ERROR] WRONG: No yields, watchdog could timeout
 void loop() {
   logToSD();    // Blocks for 50ms
   testPSRAM();  // Blocks for 200ms
   // No yields = watchdog timeout
 }
 
-// ✅ CORRECT: Strategic yields
+// [OK] CORRECT: Strategic yields
 void loop() {
   if (logTime()) {
     logToSD();
@@ -220,19 +220,19 @@ void setup() {
   // Test I²C connection
   Wire.beginTransmission(EEPROM_ADDR);
   if (Wire.endTransmission() == 0) {
-    Serial.println("✅ I²C EEPROM found");
+    Serial.println("[OK] I²C EEPROM found");
     i2c_available = true;
   } else {
-    Serial.println("⚠️  I²C EEPROM not found (non-critical)");
+    Serial.println("  I²C EEPROM not found (non-critical)");
   }
   
   // ===== Initialize HDMI Display =====
   Serial.println("Initializing HDMI display...");
   if (!display.begin()) {
-    Serial.println("❌ Display init failed - CRITICAL");
+    Serial.println("[ERROR] Display init failed - CRITICAL");
     while (1) delay(100);
   }
-  Serial.println("✅ HDMI display ready");
+  Serial.println("[OK] HDMI display ready");
   display.fillScreen(0x0000);
   
   // ===== Initialize MicroSD =====
@@ -247,28 +247,28 @@ void setup() {
   cfg.setSPI(SPI);
   
   if (SDFS.setConfig(cfg) && SDFS.begin()) {
-    Serial.println("✅ MicroSD ready");
+    Serial.println("[OK] MicroSD ready");
     sd_available = true;
     // Create log file if doesn't exist
     File f = SDFS.open("/system.log", "a");
     if (f) f.close();
   } else {
-    Serial.println("⚠️  MicroSD not found (non-critical)");
+    Serial.println("  MicroSD not found (non-critical)");
   }
   
   // ===== Verify PSRAM =====
   Serial.println("Checking PSRAM...");
   #if defined(RP2350_PSRAM_CS)
     if (rp2040.getPSRAMSize() > 0) {
-      Serial.print("✅ PSRAM available: ");
+      Serial.print("[OK] PSRAM available: ");
       Serial.print(rp2040.getPSRAMSize() / (1024*1024));
       Serial.println(" MB");
       psram_available = true;
     } else {
-      Serial.println("❌ PSRAM not detected");
+      Serial.println("[ERROR] PSRAM not detected");
     }
   #else
-    Serial.println("❌ PSRAM not configured");
+    Serial.println("[ERROR] PSRAM not configured");
   #endif
   
   // Print final heap
@@ -396,7 +396,7 @@ void updateDisplay() {
 void logToSD() {
   File logFile = SDFS.open("/system.log", "a");
   if (!logFile) {
-    Serial.println("❌ Could not open log");
+    Serial.println("[ERROR] Could not open log");
     return;
   }
   
@@ -429,9 +429,9 @@ void testPSRAMQuick() {
   }
   
   if (valid) {
-    Serial.println("✅ PSRAM quick test passed");
+    Serial.println("[OK] PSRAM quick test passed");
   } else {
-    Serial.println("❌ PSRAM test failed!");
+    Serial.println("[ERROR] PSRAM test failed!");
   }
 }
 
@@ -474,11 +474,11 @@ void enablePSRAMTesting() {
 
 ### Features Implemented
 
-✅ **Memory Safe**: All large buffers in PSRAM  
-✅ **CPU Efficient**: 10 FPS display with partial updates  
-✅ **Responsive**: Strategic yields prevent watchdog timeouts  
-✅ **Monitored**: Real-time heap and system status  
-✅ **Resilient**: Non-critical components don't crash system  
+[OK] **Memory Safe**: All large buffers in PSRAM  
+[OK] **CPU Efficient**: 10 FPS display with partial updates  
+[OK] **Responsive**: Strategic yields prevent watchdog timeouts  
+[OK] **Monitored**: Real-time heap and system status  
+[OK] **Resilient**: Non-critical components don't crash system  
 
 ---
 
@@ -578,11 +578,11 @@ void loop() {
 ## What's Next?
 
 Your RP2350 is now:
-- ✅ Storing files on MicroSD
-- ✅ Displaying real-time graphics
-- ✅ Managing extended memory
-- ✅ Communicating via I²C
-- ✅ Running stably with all systems integrated
+- [OK] Storing files on MicroSD
+- [OK] Displaying real-time graphics
+- [OK] Managing extended memory
+- [OK] Communicating via I²C
+- [OK] Running stably with all systems integrated
 
 ### Suggested Enhancements
 
@@ -606,4 +606,4 @@ Your RP2350 is now:
 
 For questions or issues, refer back to individual chapters or check the GitHub repository.
 
-🎉 **Happy Coding!** 🎉
+ **Happy Coding!** 

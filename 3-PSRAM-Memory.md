@@ -17,7 +17,7 @@ The PSRAM (Pseudo-Static RAM) chip APS6404L-3SQR-ZR connects via SPI.
 
 ### Critical Arduino IDE Setup
 
-**⚠️ This step is mandatory before using PSRAM:**
+** This step is mandatory before using PSRAM:**
 
 1. Open **Arduino IDE**
 2. Go to **Tools** menu
@@ -43,10 +43,10 @@ void setup() {
   
   // Check if PSRAM is configured
   #if defined(RP2350_PSRAM_CS)
-    Serial.print("✅ PSRAM CS configured on GPIO ");
+    Serial.print("[OK] PSRAM CS configured on GPIO ");
     Serial.println(RP2350_PSRAM_CS);
   #else
-    Serial.println("❌ ERROR: PSRAM CS not defined!");
+    Serial.println("[ERROR] ERROR: PSRAM CS not defined!");
     Serial.println("   Fix: Tools > PSRAM CS > GPIO 0");
     while(1);  // Halt
   #endif
@@ -55,19 +55,19 @@ void setup() {
   uint32_t psramSize = rp2040.getPSRAMSize();
   
   if (psramSize == 0) {
-    Serial.println("❌ ERROR: No PSRAM detected");
+    Serial.println("[ERROR] ERROR: No PSRAM detected");
     Serial.println("   - Check chip wiring");
     Serial.println("   - Verify chip is powered");
     while(1);
   }
   
-  Serial.print("✅ PSRAM detected: ");
+  Serial.print("[OK] PSRAM detected: ");
   Serial.print(psramSize / (1024*1024));
   Serial.println(" MB");
   
   // Get free PSRAM
   uint32_t freePsram = rp2040.getFreePSRAMHeap();
-  Serial.print("✅ Free PSRAM: ");
+  Serial.print("[OK] Free PSRAM: ");
   Serial.print(freePsram / 1024);
   Serial.println(" KB");
 }
@@ -81,9 +81,9 @@ void loop() {
 
 ```
 Checking PSRAM...
-✅ PSRAM CS configured on GPIO 0
-✅ PSRAM detected: 8 MB
-✅ Free PSRAM: 8192 KB
+[OK] PSRAM CS configured on GPIO 0
+[OK] PSRAM detected: 8 MB
+[OK] Free PSRAM: 8192 KB
 ```
 
 ### Troubleshooting
@@ -129,14 +129,14 @@ void setup() {
     bigBuffer[i] = (i & 0xFF);
   }
   
-  Serial.println("✅ Writing to bigBuffer");
+  Serial.println("[OK] Writing to bigBuffer");
   
   // Initialize array
   for (int i = 0; i < 10000; i++) {
     dataArray[i] = i * 2;
   }
   
-  Serial.println("✅ Writing to dataArray");
+  Serial.println("[OK] Writing to dataArray");
   
   // Display sizes
   Serial.print("bigBuffer size: ");
@@ -167,9 +167,9 @@ void loop() {
     }
     
     if (valid) {
-      Serial.println("✅ PSRAM data verified");
+      Serial.println("[OK] PSRAM data verified");
     } else {
-      Serial.println("❌ PSRAM data corrupted!");
+      Serial.println("[ERROR] PSRAM data corrupted!");
     }
     
     lastCheck = millis();
@@ -181,12 +181,12 @@ void loop() {
 
 Without `PSRAM` attribute, variables consume **internal SRAM** (limited):
 ```cpp
-uint8_t bigBuffer[1024*1024];  // Uses 1MB of 520KB total SRAM → CRASH!
+uint8_t bigBuffer[1024*1024];  // Uses 1MB of 520KB total SRAM -> CRASH!
 ```
 
 With `PSRAM` attribute, variables use **external memory** (abundant):
 ```cpp
-uint8_t bigBuffer[1024*1024] PSRAM;  // Uses 1MB of 8MB external PSRAM → OK
+uint8_t bigBuffer[1024*1024] PSRAM;  // Uses 1MB of 8MB external PSRAM -> OK
 ```
 
 ---
@@ -210,11 +210,11 @@ void setup() {
   void *ptr = pmalloc(allocSize);
   
   if (ptr == NULL) {
-    Serial.println("❌ PSRAM allocation failed");
+    Serial.println("[ERROR] PSRAM allocation failed");
     return;
   }
   
-  Serial.print("✅ Allocated ");
+  Serial.print("[OK] Allocated ");
   Serial.print(allocSize / (1024*1024));
   Serial.println(" MB from PSRAM");
   
@@ -225,7 +225,7 @@ void setup() {
     buffer[i] = i & 0xFF;
   }
   
-  Serial.println("✅ Pattern written");
+  Serial.println("[OK] Pattern written");
   
   // Verify pattern
   Serial.println("Verifying pattern...");
@@ -238,14 +238,14 @@ void setup() {
   }
   
   if (valid) {
-    Serial.println("✅ Pattern verified");
+    Serial.println("[OK] Pattern verified");
   } else {
-    Serial.println("❌ Pattern verification failed");
+    Serial.println("[ERROR] Pattern verification failed");
   }
   
   // Free memory
   pfree(ptr);
-  Serial.println("✅ Memory freed");
+  Serial.println("[OK] Memory freed");
 }
 
 void loop() {
@@ -288,7 +288,7 @@ void testPSRAM() {
   }
   
   unsigned long writeTime = millis() - writeStart;
-  Serial.print("\n✅ Write completed in ");
+  Serial.print("\n[OK] Write completed in ");
   Serial.print(writeTime);
   Serial.println(" ms");
   
@@ -311,14 +311,14 @@ void testPSRAM() {
   }
   
   unsigned long readTime = millis() - readStart;
-  Serial.print("\n✅ Verification completed in ");
+  Serial.print("\n[OK] Verification completed in ");
   Serial.print(readTime);
   Serial.println(" ms");
   
   if (errorCount == 0) {
-    Serial.println("✅ All data verified correctly!");
+    Serial.println("[OK] All data verified correctly!");
   } else {
-    Serial.print("❌ Found ");
+    Serial.print("[ERROR] Found ");
     Serial.print(errorCount);
     Serial.println(" errors");
   }
@@ -344,10 +344,10 @@ void setup() {
     if (rp2040.getPSRAMSize() > 0) {
       testPSRAM();
     } else {
-      Serial.println("❌ PSRAM not detected");
+      Serial.println("[ERROR] PSRAM not detected");
     }
   #else
-    Serial.println("❌ PSRAM not configured");
+    Serial.println("[ERROR] PSRAM not configured");
   #endif
 }
 
@@ -362,14 +362,14 @@ void loop() {
 ========== PSRAM Test Start ==========
 Writing 6MB pattern...
 ......................
-✅ Write completed in 2847 ms
+[OK] Write completed in 2847 ms
 Verifying 6MB pattern...
 ......................
-✅ Verification completed in 2156 ms
+[OK] Verification completed in 2156 ms
 --- Performance Stats ---
 Write bandwidth: 2.23 KB/ms
 Read bandwidth: 2.95 KB/ms
-✅ All data verified correctly!
+[OK] All data verified correctly!
 ========== PSRAM Test End ==========
 ```
 
@@ -471,12 +471,12 @@ External PSRAM Free: 7168 KB
 PSRAM is **slower** than internal SRAM but has **much more capacity**. Use it for:
 
 ```cpp
-// ✅ Good use cases for PSRAM:
+// [OK] Good use cases for PSRAM:
 uint8_t largeBuffer[512*1024] PSRAM;      // Large buffers
 uint16_t framebuffer[76800] PSRAM;        // Video framebuffer
 float sensorLog[100000] PSRAM;            // Data logging
 
-// ❌ Not good for PSRAM:
+// [ERROR] Not good for PSRAM:
 uint8_t fastCounter PSRAM;                // Better in SRAM (accessed frequently)
 int volatile flag PSRAM;                  // Volatile vars should be in SRAM
 ```
@@ -486,12 +486,12 @@ int volatile flag PSRAM;                  // Volatile vars should be in SRAM
 Each PSRAM access might have variable latency. For real-time applications:
 
 ```cpp
-// ❌ This might miss timing:
+// [ERROR] This might miss timing:
 while (millis() - start < 1) {  // Tight 1ms loop
   value = psramBuffer[index++];  // Variable latency
 }
 
-// ✅ Better: Copy to SRAM first for tight loops
+// [OK] Better: Copy to SRAM first for tight loops
 uint8_t tmpBuffer[256];
 memcpy(tmpBuffer, &psramBuffer[index], 256);
 for (int i = 0; i < 256; i++) {
@@ -527,5 +527,5 @@ PSRAM consumes additional power. In battery-powered applications:
 
 ## Next Steps
 
-✅ **Completed**: External PSRAM memory validation  
+[OK] **Completed**: External PSRAM memory validation  
 ➜ **Next**: [Chapter 4: I²C Communication & EEPROM](./chapter-04-i2c-eeprom.md)

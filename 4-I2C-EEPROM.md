@@ -61,7 +61,7 @@ void setup() {
     byte result = Wire.endTransmission();
     
     if (result == 0) {
-      Serial.print("✅ Device found at 0x");
+      Serial.print("[OK] Device found at 0x");
       Serial.println(addr, HEX);
       deviceCount++;
     }
@@ -94,8 +94,8 @@ void loop() {
 ```
 Starting I²C scan...
 
-✅ Device found at 0x50
-✅ Device found at 0x68
+[OK] Device found at 0x50
+[OK] Device found at 0x68
 Scan complete. Found 2 device(s)
 ```
 
@@ -164,9 +164,9 @@ void setup() {
   Serial.println(value, HEX);
   
   if (value == 0xAB) {
-    Serial.println("✅ Write/read successful!");
+    Serial.println("[OK] Write/read successful!");
   } else {
-    Serial.println("❌ Mismatch!");
+    Serial.println("[ERROR] Mismatch!");
   }
 }
 
@@ -183,7 +183,7 @@ EEPROM Single Byte Test
 Writing 0xAB to address 0x0000...
 Reading from address 0x0000...
 Read value: 0xab
-✅ Write/read successful!
+[OK] Write/read successful!
 ```
 
 ---
@@ -272,9 +272,9 @@ void setup() {
   Serial.println((char *)readBuf);
   
   if (strcmp((char *)readBuf, testString) == 0) {
-    Serial.println("✅ Data matches!");
+    Serial.println("[OK] Data matches!");
   } else {
-    Serial.println("❌ Data mismatch!");
+    Serial.println("[ERROR] Data mismatch!");
   }
 }
 
@@ -476,9 +476,9 @@ void setup() {
   Serial.println(readConfig.label);
   
   if (readConfig.sampleRate == config.sampleRate) {
-    Serial.println("\n✅ Configuration saved and restored successfully!");
+    Serial.println("\n[OK] Configuration saved and restored successfully!");
   } else {
-    Serial.println("\n❌ Configuration mismatch!");
+    Serial.println("\n[ERROR] Configuration mismatch!");
   }
 }
 
@@ -518,25 +518,25 @@ void setup() {
   // Check EEPROM
   Wire.beginTransmission(EEPROM_ADDR);
   if (Wire.endTransmission() == 0) {
-    Serial.println("✅ EEPROM (0x50) - Found");
+    Serial.println("[OK] EEPROM (0x50) - Found");
   } else {
-    Serial.println("❌ EEPROM (0x50) - Not found");
+    Serial.println("[ERROR] EEPROM (0x50) - Not found");
   }
   
   // Check RTC
   Wire.beginTransmission(RTC_ADDR);
   if (Wire.endTransmission() == 0) {
-    Serial.println("✅ RTC (0x68) - Found");
+    Serial.println("[OK] RTC (0x68) - Found");
   } else {
-    Serial.println("❌ RTC (0x68) - Not found");
+    Serial.println("[ERROR] RTC (0x68) - Not found");
   }
   
   // Check Sensor
   Wire.beginTransmission(SENSOR_ADDR);
   if (Wire.endTransmission() == 0) {
-    Serial.println("✅ Sensor (0x38) - Found");
+    Serial.println("[OK] Sensor (0x38) - Found");
   } else {
-    Serial.println("❌ Sensor (0x38) - Not found");
+    Serial.println("[ERROR] Sensor (0x38) - Not found");
   }
 }
 
@@ -566,14 +566,14 @@ void loop() {
 // - Multiple page writes: 5ms × number of pages
 
 void fastMultipleWrite(const uint8_t *data, size_t len) {
-  // ❌ Too fast - causes write collision
+  // [ERROR] Too fast - causes write collision
   for (int i = 0; i < len; i++) {
     eepromWriteByte(i, data[i]);
   }
 }
 
 void correctWrite(const uint8_t *data, size_t len) {
-  // ✅ Correct - respects write timing
+  // [OK] Correct - respects write timing
   for (int i = 0; i < len; i++) {
     eepromWriteByte(i, data[i]);
     delay(10);  // Wait 10ms between writes
@@ -596,5 +596,5 @@ void correctWrite(const uint8_t *data, size_t len) {
 
 ## Next Steps
 
-✅ **Completed**: I²C communication and EEPROM validation  
+[OK] **Completed**: I²C communication and EEPROM validation  
 ➜ **Next**: [Chapter 5: Complete System Demo](./chapter-05-complete-demo.md)
