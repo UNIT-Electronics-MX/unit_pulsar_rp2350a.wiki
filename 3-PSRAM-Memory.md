@@ -26,7 +26,7 @@ The PSRAM (Pseudo-Static RAM) chip APS6404L-3SQR-ZR connects via SPI.
 
 Without this configuration, the `RP2350_PSRAM_CS` symbol will not be defined and PSRAM will be inaccessible.
 
----
+
 
 ## Step 1: Detect PSRAM
 
@@ -93,7 +93,6 @@ Checking PSRAM...
 | "PSRAM CS not defined" | Go to Tools > PSRAM CS > GPIO 0, then reload |
 | "No PSRAM detected" | Check chip wiring and power connectors |
 
----
 
 ## Step 2: Static Variables in PSRAM
 

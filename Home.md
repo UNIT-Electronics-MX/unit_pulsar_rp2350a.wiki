@@ -4,20 +4,21 @@ Welcome! Complete guides to validate and integrate all RP2350 subsystems.
 
 **Platform**: Raspberry Pi RP2350 | **Memory**: 520 KB SRAM + 8 MB PSRAM | **Last Updated**: April 2026
 
----
+
 
 ## Chapter Overview
 
 | # | Chapter | Topic | Hardware | Time |
 |---|---------|-------|----------|------|
-| 0 | [Getting Started](./0_Getting_Started) | Setup & Installation | - | 15 min |
+| 0 | [Getting Started](./0-Getting-Started) | Setup & Installation | - | 15 min |
 | 1 | [MicroSD Storage](./1-MicroSD-Storage) | File I/O & Logging | Optional | 30 min |
 | 2 | [HDMI Video](./2-HDMI-Video) | Graphics & Rendering | Optional | 45 min |
 | 3 | [PSRAM Memory](./3-PSRAM-Memory) | External Memory | - | 30 min |
 | 4 | [I²C EEPROM](./4-I2C-EEPROM) | Device Communication | Optional | 40 min |
 | 5 | [Complete Demo](./5-Complete-Demo) | Full Integration | All | 90 min |
+| 6 | [PDM Microphone](./6-PDM-Microphone) | Audio Capture & Streaming | PDM Mic | 35 min |
 
----
+
 
 ## Quick Start
 
@@ -26,9 +27,9 @@ Welcome! Complete guides to validate and integrate all RP2350 subsystems.
 - **CRITICAL**: Set `Tools > PSRAM CS > GPIO 0` before coding
 
 ### Installation (2 minutes)
-1. Add board URL: `https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json`
-2. Install "Raspberry Pi Pico/RP2040" via Boards Manager
-3. Select Board: **Raspberry Pi Pico**
+1. Add board URL: `https://raw.githubusercontent.com/UNIT-Electronics/Uelectronics-RP2040-Arduino-Package/main/package_Uelectronics_rp2040_index.json`
+2. Install "UNIT Uelectronics RP2040" via Boards Manager
+3. Select Board: **Pulsar RP2350**
 4. Set PSRAM CS: **GPIO 0**
 
 ### First Example
@@ -56,17 +57,18 @@ void loop() {
 }
 ```
 
----
+
 
 ## Recommended Learning Paths
 
 ### New to RP2350?
-1. [Chapter 0: Getting Started](./0_Getting_Started) - Setup
+1. [Chapter 0: Getting Started](./0-Getting-Started) - Setup
 2. [Chapter 3: PSRAM Memory](./3-PSRAM-Memory) - Least dependencies
 3. [Chapter 2: HDMI Video](./2-HDMI-Video) - Visually rewarding
 4. [Chapter 1: MicroSD Storage](./1-MicroSD-Storage) - Data persistence
 5. [Chapter 4: I²C EEPROM](./4-I2C-EEPROM) - Sensor integration
-6. [Chapter 5: Complete Demo](./5-Complete-Demo) - Full integration
+6. [Chapter 6: PDM Microphone](./6-PDM-Microphone) - Audio capture
+7. [Chapter 5: Complete Demo](./5-Complete-Demo) - Full integration
 
 ### Intermediate User?
 Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
@@ -75,9 +77,10 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 - **Only display?** -> Chapters 2 + 5
 - **Only storage?** -> Chapters 1 + 5
 - **Only sensors?** -> Chapters 4 + 5
+- **Only microphone?** -> Chapter 6
 - **Everything?** -> Follow all chapters in order
 
----
+
 
 ## Hardware Reference
 
@@ -87,8 +90,8 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 | HDMI | 14,18,16,12 | HSTX | 320×240 RGB565 |
 | PSRAM | 0 (CS) | SPI | 8 MB external |
 | I²C | 8,9 or 24,25 | I²C | Qwiic standard |
+| PDM Mic | DIN=11, CLK=10 | PDM/PIO | MP34DT05TR compatible |
 
----
 
 ## Common Issues
 
@@ -100,16 +103,16 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 | SD card not found | Format as FAT32, check write-protect switch |
 | Slow performance | Reduce display FPS to 10, move buffers to PSRAM |
 
----
+
 
 ## Documentation Stats
 
-- **Total chapters**: 6
+- **Total chapters**: 7
 - **Working examples**: 40+
 - **Lines of code**: 2,500+
-- **Estimated learning time**: 4-5 hours (all chapters)
+- **Estimated learning time**: 5-6 hours (all chapters)
 
----
+
 
 ## Resources
 
@@ -118,7 +121,6 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 - [GitHub Repository](https://github.com/Cesarbautista10/pulsar_rp2350)
 - [UNIT Electronics](https://github.com/UNIT-Electronics)
 
----
 
 ## Each Chapter Includes
 
@@ -130,9 +132,8 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 [OK] Performance optimization tips  
 [OK] Memory considerations  
 
----
 
-**Ready?** Start with [Chapter 0: Getting Started](./0_Getting_Started) or jump to any chapter that interests you!
+**Ready?** Start with [Chapter 0: Getting Started](./0-Getting-Started) or jump to any chapter that interests you!
 
 **Questions?** Check the troubleshooting section in each chapter or review the code comments.
 

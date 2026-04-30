@@ -28,7 +28,7 @@ Qwiic is a standardized I²C ecosystem that simplifies connections:
 | Page Size | 32 bytes |
 | Write Cycle Time | ~5 ms |
 
----
+
 
 ## Step 1: Scan I²C Bus
 

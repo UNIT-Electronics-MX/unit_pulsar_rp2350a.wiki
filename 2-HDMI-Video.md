@@ -25,7 +25,6 @@ The HDMI/DVI output uses the RP2350's HSTX peripheral for high-speed digital vid
 - UDVI_HSTX library installed in Arduino IDE
 - HDMI or DVI monitor capable of 320×240 resolution
 
----
 
 ## Step 1: Basic Display Initialization
 
@@ -98,7 +97,7 @@ Red    Green  Blue   Cyan
 Magenta Yellow White  Black
 ```
 
----
+
 
 ## Step 2: Drawing Primitives
 
@@ -206,8 +205,6 @@ void drawAnimation() {
    - **Text in different sizes**
    - **Animated loading bar**
 
----
-
 ## Step 3: Color Reference (RGB565)
 
 RGB565 uses 16 bits per pixel: **R(5) G(6) B(5)**
@@ -296,7 +293,7 @@ void loop() {
 | Partial (80% less) | 15,600 | 10 | ~60% | Low |
 | **Improvement** | **-80%** | **-70%** | **-35%** | **Significant** |
 
----
+
 
 ## Step 5: Handling Memory Constraints
 

@@ -11,7 +11,6 @@ Running multiple subsystems simultaneously creates unique challenges:
 
 This chapter shows how to integrate everything while maintaining stability.
 
----
 
 ## Critical Issues & Solutions
 
@@ -125,7 +124,7 @@ uint16_t framebuffer[76800] PSRAM;
 
 **Impact**: Frees 153 KB for application (once supported).
 
----
+
 
 ## Complete Working Code
 
