@@ -1,5 +1,6 @@
 # Chapter 6: PDM Microphone
 
+![Microphone Pinout](./assets/pdm.png)
 This chapter documents PDM audio capture on the PULSAR RP2350.
 
 ## Internal PDM Interface (Board Default)

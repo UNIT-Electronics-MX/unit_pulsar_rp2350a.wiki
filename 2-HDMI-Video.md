@@ -2,6 +2,8 @@
 
 **Objective**: Configure HSTX (High-Speed Transmit) peripheral to generate DVI-compatible video signals at 320x240 resolution.
 
+![HDMI Output](./assets/hstx.png)
+
 ## Hardware Configuration
 
 The HDMI/DVI output uses the RP2350's HSTX peripheral for high-speed digital video transmission.

@@ -2,6 +2,7 @@
 
 **Objective**: Extend available memory with an 8MB external PSRAM chip for large buffers and data structures.
 
+![PSRAM Chip](./assets/psram.png)
 ## Hardware Configuration
 
 The PSRAM (Pseudo-Static RAM) chip APS6404L-3SQR-ZR connects via SPI.

@@ -4,6 +4,8 @@
 
 ## Hardware Configuration
 
+![MicroSD Pinout](./assets/sdcard.png)
+
 The MicroSD interface uses SDIO protocol on standard SPI pins.
 
 | Signal | GPIO | SDIO Function |

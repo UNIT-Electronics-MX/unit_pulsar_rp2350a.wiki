@@ -2,6 +2,8 @@
 
 **Objective**: Configure I²C bus and communicate with EEPROM memory and other Qwiic devices.
 
+![EEPROM Pinout](./assets/i2c.png)
+
 ## Hardware Configuration
 
 The I²C (Inter-Integrated Circuit) bus uses two wires for data communication.
