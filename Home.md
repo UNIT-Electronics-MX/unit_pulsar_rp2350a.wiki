@@ -86,7 +86,7 @@ Start with [Chapter 7](./7-Complete-Application) and reference others as needed.
 |-----------|------|----------|-------|
 | Onboard LED | LED_BUILTIN | GPIO | Basic digital output |
 | ADC | 26 | Analog | Example ADC input |
-| WS2812B | 15 | One-wire | Example data pin |
+| WS2812B | 1 | One-wire | 3 onboard NeoPixels |
 | I²C | 8,9 or 24,25 | I²C | Qwiic standard |
 | MicroSD | 2,3,4,7 | SPI | SDIO mapped |
 | HDMI | 14,18,16,12 | HSTX | 320×240 RGB565 |

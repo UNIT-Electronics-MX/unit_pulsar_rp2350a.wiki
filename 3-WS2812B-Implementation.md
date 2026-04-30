@@ -1,10 +1,10 @@
 # Chapter 3: WS2812B RGB LED Implementation
 
-**Objective**: Control a WS2812B RGB LED or LED strip.
+**Objective**: Control the 3 onboard NeoPixels on the RP2350 board.
 
 ## Overview
 
-WS2812B LEDs are useful for:
+The board includes 3 integrated NeoPixels. They are useful for:
 
 - Status indication
 - Color feedback
@@ -17,23 +17,22 @@ Install the `Adafruit NeoPixel` library from Arduino Library Manager.
 
 ## Hardware
 
-Connect your WS2812B data input to the GPIO used in the sketch.
+This board already includes 3 onboard NeoPixels connected to a single data pin.
 
-| Signal | Example Pin |
+| Signal | Board Connection |
 |---|---|
-| DIN | GPIO 15 |
-| VCC | 5V or 3.3V module supply |
-| GND | GND |
+| DIN | GPIO 1 |
+| NeoPixel count | 3 LEDs |
 
-Adjust the data pin to match your hardware.
+No external LED strip is required for this chapter.
 
 ## Code
 
 ```cpp
 #include <Adafruit_NeoPixel.h>
 
-#define WS_PIN 15
-#define LED_COUNT 1
+#define WS_PIN 1
+#define LED_COUNT 3
 
 Adafruit_NeoPixel pixels(LED_COUNT, WS_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -45,14 +44,18 @@ void setup() {
 
 void loop() {
   pixels.setPixelColor(0, pixels.Color(255, 0, 0));
+  pixels.setPixelColor(1, pixels.Color(0, 255, 0));
+  pixels.setPixelColor(2, pixels.Color(0, 0, 255));
   pixels.show();
   delay(500);
 
-  pixels.setPixelColor(0, pixels.Color(0, 255, 0));
+  pixels.setPixelColor(0, pixels.Color(255, 255, 0));
+  pixels.setPixelColor(1, pixels.Color(0, 255, 255));
+  pixels.setPixelColor(2, pixels.Color(255, 0, 255));
   pixels.show();
   delay(500);
 
-  pixels.setPixelColor(0, pixels.Color(0, 0, 255));
+  pixels.clear();
   pixels.show();
   delay(500);
 }
@@ -61,17 +64,16 @@ void loop() {
 ## Testing Steps
 
 1. Install `Adafruit NeoPixel`.
-2. Connect the WS2812B LED data input to the configured GPIO.
-3. Upload the sketch.
-4. Verify the LED cycles through red, green, and blue.
+2. Upload the sketch.
+3. Verify the 3 onboard NeoPixels change color together.
 
 ## Brightness Control Example
 
 ```cpp
 #include <Adafruit_NeoPixel.h>
 
-#define WS_PIN 15
-#define LED_COUNT 1
+#define WS_PIN 1
+#define LED_COUNT 3
 
 Adafruit_NeoPixel pixels(LED_COUNT, WS_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -82,9 +84,38 @@ void setup() {
 
 void loop() {
   for (int i = 0; i < 255; i += 5) {
-    pixels.setPixelColor(0, pixels.Color(i, 0, 255 - i));
+    for (int pixel = 0; pixel < LED_COUNT; pixel++) {
+      pixels.setPixelColor(pixel, pixels.Color(i, 0, 255 - i));
+    }
     pixels.show();
     delay(20);
+  }
+}
+```
+
+## Running Pixel Example
+
+```cpp
+#include <Adafruit_NeoPixel.h>
+
+#define WS_PIN 1
+#define LED_COUNT 3
+
+Adafruit_NeoPixel pixels(LED_COUNT, WS_PIN, NEO_GRB + NEO_KHZ800);
+
+void setup() {
+  pixels.begin();
+  pixels.setBrightness(32);
+  pixels.clear();
+  pixels.show();
+}
+
+void loop() {
+  for (int pixel = 0; pixel < LED_COUNT; pixel++) {
+    pixels.clear();
+    pixels.setPixelColor(pixel, pixels.Color(0, 0, 255));
+    pixels.show();
+    delay(150);
   }
 }
 ```
@@ -93,9 +124,9 @@ void loop() {
 
 | Problem | Solution |
 |---|---|
-| LED stays off | Verify data pin, power, and common GND |
-| Wrong colors | Check color order `NEO_GRB` vs module type |
-| Unstable output | Add a power capacitor and short data wiring |
+| LEDs stay off | Verify board pin is `GPIO 1` and library is installed |
+| Wrong colors | Check color order `NEO_GRB` |
+| Only one LED changes | Confirm `LED_COUNT` is set to `3` |
 
 ## Next Steps
 

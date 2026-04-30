@@ -13,6 +13,8 @@ The I²C (Inter-Integrated Circuit) bus uses two wires for data communication.
 | SDA (Data) | 8 or 24 | Serial Data Line |
 | SCL (Clock) | 9 or 25 | Serial Clock Line |
 
+> Recommended pair for RP2350 examples in this chapter: `SDA=8` and `SCL=9`.
+
 ### About Qwiic
 
 Qwiic is a standardized I²C ecosystem that simplifies connections:
@@ -116,48 +118,94 @@ Read the internal BMI270 over I²C.
 
 #define SDA_PIN 8
 #define SCL_PIN 9
+#define PIN_SDO D1
+#define PIN_CS D0
 
+// Create a new sensor object
 BMI270 imu;
 
+// I2C address selection
+uint8_t addr_imu_1 = BMI2_I2C_PRIM_ADDR;  // 0x68
+uint8_t addr_imu_2 = BMI2_I2C_SEC_ADDR;   // 0x69
+
 void setup() {
+  // Start serial
   Serial.begin(115200);
-  while (!Serial) delay(10);
+  Serial.println("BMI270 Example 1 - Basic Readings I2C");
 
-  Wire.setSDA(SDA_PIN);
-  Wire.setSCL(SCL_PIN);
-  Wire.begin();
+  pinMode(PIN_CS, OUTPUT);
+  pinMode(PIN_SDO, OUTPUT);
 
-  uint8_t imuAddress = 0x68;
-  if (imu.beginI2C(imuAddress) != BMI2_OK) {
-    imuAddress = 0x69;
+  digitalWrite(PIN_CS, HIGH);
+  digitalWrite(PIN_SDO, HIGH);  // LOW = 0x68 || HIGH = 0x69
+
+  // Initialize the I2C library
+  Wire.begin(SDA_PIN, SCL_PIN);
+
+  bool imu_ok = false;
+
+  Serial.println("Inicializando BMI270...");
+
+  if (imu.beginI2C(addr_imu_1, Wire) == BMI2_OK) {
+    Serial.println("BMI270 detectado en 0x68");
+    imu_ok = true;
+  } else if (imu.beginI2C(addr_imu_2, Wire) == BMI2_OK) {
+    Serial.println("BMI270 detectado en 0x69");
+    imu_ok = true;
   }
 
-  if (imu.beginI2C(imuAddress) != BMI2_OK) {
-    Serial.println("[ERROR] BMI270 not detected");
-    while (1) delay(100);
+  while (!imu_ok) {
+    Serial.println("Error: BMI270 no detectado en 0x68 ni 0x69");
+    delay(1000);
   }
 
-  Serial.print("[OK] BMI270 detected at 0x");
-  Serial.println(imuAddress, HEX);
+  Serial.println("BMI270 connected!");
 }
 
 void loop() {
+  // Get measurements from the sensor. This must be called before accessing
+  // the sensor data, otherwise it will never update
   imu.getSensorData();
-  Serial.print("ACC X: ");
-  Serial.print(imu.data.accelX);
-  Serial.print(" | ACC Y: ");
-  Serial.print(imu.data.accelY);
-  Serial.print(" | ACC Z: ");
-  Serial.println(imu.data.accelZ);
-  delay(250);
+
+  // Print acceleration data
+  Serial.print("Acceleration in g's");
+  Serial.print("\t");
+  Serial.print("X: ");
+  Serial.print(imu.data.accelX, 3);
+  Serial.print("\t");
+  Serial.print("Y: ");
+  Serial.print(imu.data.accelY, 3);
+  Serial.print("\t");
+  Serial.print("Z: ");
+  Serial.print(imu.data.accelZ, 3);
+
+  Serial.print("\t");
+
+  // Print rotation data
+  Serial.print("Rotation in deg/sec");
+  Serial.print("\t");
+  Serial.print("X: ");
+  Serial.print(imu.data.gyroX, 3);
+  Serial.print("\t");
+  Serial.print("Y: ");
+  Serial.print(imu.data.gyroY, 3);
+  Serial.print("\t");
+  Serial.print("Z: ");
+  Serial.println(imu.data.gyroZ, 3);
+
+  // Print 50x per second
+  delay(20);
 }
 ```
 
 ### Expected Output
 
 ```text
-[OK] BMI270 detected at 0x68
-ACC X: 12.34 | ACC Y: -1.02 | ACC Z: 9.81
+BMI270 Example 1 - Basic Readings I2C
+Inicializando BMI270...
+BMI270 detectado en 0x68
+BMI270 connected!
+Acceleration in g's	X: 0.012	Y: -0.006	Z: 1.001	Rotation in deg/sec	X: 0.021	Y: -0.030	Z: 0.004
 ```
 
 ---
