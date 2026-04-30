@@ -37,12 +37,12 @@ PULSAR is a development platform based on the Raspberry Pi RP2350 microcontrolle
 2. Go to **File > Preferences**
 3. In "Additional Boards Manager URLs", add:
    ```
-   https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+   https://raw.githubusercontent.com/UNIT-Electronics/Uelectronics-RP2040-Arduino-Package/main/package_Uelectronics_rp2040_index.json
    ```
 4. Click **OK**
 5. Open **Tools > Board > Boards Manager**
 6. Search for **"pico"**
-7. Click **Install** under "Raspberry Pi Pico/RP2040 by Earle F. Philhower, III"
+7. Click **Install** under "UNIT Electronics RP2040"
 8. Wait for installation to complete
 
 ### Step 2: Select Your Board

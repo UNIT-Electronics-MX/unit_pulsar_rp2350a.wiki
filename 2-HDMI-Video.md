@@ -1,32 +1,57 @@
 # Chapter 2: HDMI/DVI Video Output
 
-**Objective**: Configure HSTX (High-Speed Transmit) peripheral to generate DVI-compatible video signals at 320x240 resolution.
+**Objective**: Configure the RP2350 HSTX peripheral to generate DVI-compatible video output using TMDS signaling.
 
-![HDMI Output](./assets/hstx.png)
+
+<div style="text-align: center;">
+  <img src="./assets/hstx.png" alt="HDMI Output" style="max-width: 100%; height: auto;">
+</div>
+
 
 ## Hardware Configuration
 
-The HDMI/DVI output uses the RP2350's HSTX peripheral for high-speed digital video transmission.
+The RP2350 uses the HSTX peripheral to generate TMDS-compatible signals for DVI/HDMI output.
 
-| Signal | GPIO | DVI Function |
-|--------|------|--------------|
-| D0     | 14   | Data Bit 0   |
-| D1     | 18   | Data Bit 1   |
-| CLK    | 16   | Pixel Clock  |
-| DE     | 12   | Data Enable  |
+The DVHSTX driver requires four TMDS channels in the following order:
 
-### Display Specifications
+Clock → Data0 → Data1 → Data2
 
-- **Resolution**: 320×240 pixels
-- **Color Depth**: RGB565 (16 bits/pixel)
-- **Framebuffer Size**: ~153 KB (76,800 pixels × 2 bytes)
-- **Pixel Frequency**: ~6.4 MHz (60 Hz refresh)
+Each channel is implemented as a pseudo-differential pair using consecutive GPIO pins (P and P+1).
+
+### Custom Board Mapping
+
+This hardware uses a non-linear GPIO assignment, defined as:
+
+| TMDS Channel | Function | GPIO (P) | GPIO (N) |
+|--------------|----------|----------|----------|
+| TMDS Clock   | Pixel clock | GPIO14 | GPIO15 |
+| TMDS Data 0  | Video data channel 0 | GPIO18 | GPIO19 |
+| TMDS Data 1  | Video data channel 1 | GPIO16 | GPIO17 |
+| TMDS Data 2  | Video data channel 2 | GPIO12 | GPIO13 |
+
+> Note: The GPIO order is defined by the firmware configuration and does not follow a sequential pattern. The mapping must match both the DVHSTXPinout definition and the PCB routing.
 
 ### Prerequisites
 
 - UDVI_HSTX library installed in Arduino IDE
 - HDMI or DVI monitor capable of 320×240 resolution
 
+
+
+<div style="text-align: center;">
+  <img src="./assets/udvi.png" alt="UDVI Library" style="max-width: 100%; height: auto;">
+</div>
+
+
+### Compatibility Note
+
+The HSTX pin configuration uses dedicated GPIO outputs that are also routed to external connectors.
+
+When the HDMI/DVI (TMDS) output is enabled, these pins are actively driven at high speed and must be considered reserved. They cannot be safely shared with other peripherals or external interfaces.
+
+Using the same pins for additional functions while video output is active may result in signal conflicts, unstable operation, or loss of video output.
+
+For this reason, it is not recommended to share HSTX pins with other user-accessible interfaces in HDMI/DVI mode.
 
 ## Step 1: Basic Display Initialization
 
