@@ -1,4 +1,4 @@
-# Chapter 6: PDM Microphone
+# Chapter 9: PDM Microphone
 
 ![Microphone Pinout](./assets/pdm.png)
 This chapter documents PDM audio capture on the PULSAR RP2350.

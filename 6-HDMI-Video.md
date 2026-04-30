@@ -1,4 +1,4 @@
-# Chapter 2: HDMI/DVI Video Output
+# Chapter 6: HDMI/DVI Video Output
 
 **Objective**: Configure the RP2350 HSTX peripheral to generate DVI-compatible video output using TMDS signaling.
 
@@ -440,4 +440,4 @@ void loop() {
 ## Next Steps
 
 [OK] **Completed**: HDMI/DVI video output validation  
-➜ **Next**: [Chapter 3: External PSRAM Memory](./chapter-03-psram-memory.md)
+Next: [Chapter 7: Complete Application](./7-Complete-Application)

@@ -11,12 +11,15 @@ Welcome! Complete guides to validate and integrate all RP2350 subsystems.
 | # | Chapter | Topic | Hardware | Time |
 |---|---------|-------|----------|------|
 | 0 | [Getting Started](./0-Getting-Started) | Setup & Installation | - | 15 min |
-| 1 | [MicroSD Storage](./1-MicroSD-Storage) | File I/O & Logging | Optional | 30 min |
-| 2 | [HDMI Video](./2-HDMI-Video) | Graphics & Rendering | Optional | 45 min |
-| 3 | [PSRAM Memory](./3-PSRAM-Memory) | External Memory | - | 30 min |
-| 4 | [I²C EEPROM](./4-I2C-EEPROM) | Device Communication | Optional | 40 min |
-| 5 | [Complete Demo](./5-Complete-Demo) | Full Integration | All | 90 min |
-| 6 | [PDM Microphone](./6-PDM-Microphone) | Audio Capture & Streaming | PDM Mic | 35 min |
+| 1 | [Blinking LED](./1-Blinking-LED) | First Board Validation | - | 10 min |
+| 2 | [ADC Basics](./2-ADC-Basics) | Analog Input | Optional | 20 min |
+| 3 | [WS2812B Implementation](./3-WS2812B-Implementation) | RGB LED Control | Optional | 25 min |
+| 4 | [I²C Communication](./4-I2C-Communication) | Scan, BMI270, EEPROM | Optional | 40 min |
+| 5 | [SPI MicroSD](./5-SPI-MicroSD) | SPI Bus and Storage | Optional | 30 min |
+| 6 | [HDMI Video](./6-HDMI-Video) | Graphics & Rendering | Optional | 45 min |
+| 7 | [Complete Application](./7-Complete-Application) | Full Integration | All | 90 min |
+| 8 | [PSRAM Memory](./8-PSRAM-Memory) | External Memory | - | 30 min |
+| 9 | [PDM Microphone](./9-PDM-Microphone) | Audio Capture & Streaming | PDM Mic | 35 min |
 
 
 
@@ -34,26 +37,15 @@ Welcome! Complete guides to validate and integrate all RP2350 subsystems.
 
 ### First Example
 ```cpp
-#include <udvi_hstx.h>
-DVHSTXPinout pinConfig = {14, 18, 16, 12};
-DVHSTX16 display(pinConfig, DVHSTX_RESOLUTION_320x240);
-
 void setup() {
-  Serial.begin(115200);
-  if (!display.begin()) { Serial.println("ERROR"); while(1) delay(100); }
+  pinMode(LED_BUILTIN, OUTPUT);
 }
 
 void loop() {
-  display.fillScreen(0x0000);
-  display.fillRect(50, 50, 100, 100, 0xF800);    // Red
-  display.fillRect(170, 50, 100, 100, 0x07E0);   // Green
-  display.fillRect(50, 170, 100, 100, 0x001F);   // Blue
-  display.fillRect(170, 170, 100, 100, 0xFFFF);  // White
-  display.setTextSize(2);
-  display.setTextColor(0x07FF);
-  display.setCursor(80, 10);
-  display.print("RP2350");
-  delay(1000);
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(500);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(500);
 }
 ```
 
@@ -63,21 +55,27 @@ void loop() {
 
 ### New to RP2350?
 1. [Chapter 0: Getting Started](./0-Getting-Started) - Setup
-2. [Chapter 3: PSRAM Memory](./3-PSRAM-Memory) - Least dependencies
-3. [Chapter 2: HDMI Video](./2-HDMI-Video) - Visually rewarding
-4. [Chapter 1: MicroSD Storage](./1-MicroSD-Storage) - Data persistence
-5. [Chapter 4: I²C EEPROM](./4-I2C-EEPROM) - Sensor integration
-6. [Chapter 6: PDM Microphone](./6-PDM-Microphone) - Audio capture
-7. [Chapter 5: Complete Demo](./5-Complete-Demo) - Full integration
+2. [Chapter 1: Blinking LED](./1-Blinking-LED) - Fastest validation
+3. [Chapter 2: ADC Basics](./2-ADC-Basics) - Analog input fundamentals
+4. [Chapter 3: WS2812B Implementation](./3-WS2812B-Implementation) - RGB control
+5. [Chapter 4: I²C Communication](./4-I2C-Communication) - Scan, BMI270, EEPROM
+6. [Chapter 5: SPI MicroSD](./5-SPI-MicroSD) - SPI storage
+7. [Chapter 6: HDMI Video](./6-HDMI-Video) - Advanced display output
+8. [Chapter 7: Complete Application](./7-Complete-Application) - Full integration
+9. [Chapter 8: PSRAM Memory](./8-PSRAM-Memory) - Advanced optimization
+10. [Chapter 9: PDM Microphone](./9-PDM-Microphone) - Audio capture
 
 ### Intermediate User?
-Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
+Start with [Chapter 7](./7-Complete-Application) and reference others as needed.
 
 ### Have Specific Hardware?
-- **Only display?** -> Chapters 2 + 5
-- **Only storage?** -> Chapters 1 + 5
-- **Only sensors?** -> Chapters 4 + 5
-- **Only microphone?** -> Chapter 6
+- **Only LED?** -> Chapters 1 + 3
+- **Only analog input?** -> Chapter 2
+- **Only sensors?** -> Chapter 4
+- **Only storage?** -> Chapter 5
+- **Only display?** -> Chapter 6
+- **Only microphone?** -> Chapter 9
+- **Full board validation?** -> Chapter 7
 - **Everything?** -> Follow all chapters in order
 
 
@@ -86,10 +84,13 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 | Subsystem | GPIO | Protocol | Notes |
 |-----------|------|----------|-------|
+| Onboard LED | LED_BUILTIN | GPIO | Basic digital output |
+| ADC | 26 | Analog | Example ADC input |
+| WS2812B | 15 | One-wire | Example data pin |
+| I²C | 8,9 or 24,25 | I²C | Qwiic standard |
 | MicroSD | 2,3,4,7 | SPI | SDIO mapped |
 | HDMI | 14,18,16,12 | HSTX | 320×240 RGB565 |
 | PSRAM | 0 (CS) | SPI | 8 MB external |
-| I²C | 8,9 or 24,25 | I²C | Qwiic standard |
 | PDM Mic | DIN=11, CLK=10 | PDM/PIO | MP34DT05TR compatible |
 
 
@@ -107,10 +108,10 @@ Start with [Chapter 5](./5-Complete-Demo) and reference others as needed.
 
 ## Documentation Stats
 
-- **Total chapters**: 7
+- **Total chapters**: 9
 - **Working examples**: 40+
 - **Lines of code**: 2,500+
-- **Estimated learning time**: 5-6 hours (all chapters)
+- **Estimated learning time**: 6-7 hours (all chapters)
 
 
 

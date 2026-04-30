@@ -1,6 +1,6 @@
-# Chapter 4: I²C Communication & EEPROM
+# Chapter 4: I²C Communication
 
-**Objective**: Configure I²C bus and communicate with EEPROM memory and other Qwiic devices.
+**Objective**: Configure the I²C bus, scan devices, read the internal BMI270, and communicate with external EEPROM.
 
 ![EEPROM Pinout](./assets/i2c.png)
 
@@ -88,6 +88,7 @@ void loop() {
 3. Note the I²C addresses found
 4. Common addresses:
    - **0x50**: EEPROM (24C256)
+  - **0x68 / 0x69**: BMI270 IMU
    - **0x68**: RTC (DS3231)
    - **0x38**: IMU (QMC5883L)
 
@@ -103,7 +104,65 @@ Scan complete. Found 2 device(s)
 
 ---
 
-## Step 2: Read/Write Single Byte from EEPROM
+## Step 2: Read BMI270 Internal IMU
+
+Read the internal BMI270 over I²C.
+
+### Code
+
+```cpp
+#include <Wire.h>
+#include "SparkFun_BMI270_Arduino_Library.h"
+
+#define SDA_PIN 8
+#define SCL_PIN 9
+
+BMI270 imu;
+
+void setup() {
+  Serial.begin(115200);
+  while (!Serial) delay(10);
+
+  Wire.setSDA(SDA_PIN);
+  Wire.setSCL(SCL_PIN);
+  Wire.begin();
+
+  uint8_t imuAddress = 0x68;
+  if (imu.beginI2C(imuAddress) != BMI2_OK) {
+    imuAddress = 0x69;
+  }
+
+  if (imu.beginI2C(imuAddress) != BMI2_OK) {
+    Serial.println("[ERROR] BMI270 not detected");
+    while (1) delay(100);
+  }
+
+  Serial.print("[OK] BMI270 detected at 0x");
+  Serial.println(imuAddress, HEX);
+}
+
+void loop() {
+  imu.getSensorData();
+  Serial.print("ACC X: ");
+  Serial.print(imu.data.accelX);
+  Serial.print(" | ACC Y: ");
+  Serial.print(imu.data.accelY);
+  Serial.print(" | ACC Z: ");
+  Serial.println(imu.data.accelZ);
+  delay(250);
+}
+```
+
+### Expected Output
+
+```text
+[OK] BMI270 detected at 0x68
+ACC X: 12.34 | ACC Y: -1.02 | ACC Z: 9.81
+```
+
+---
+
+## Step 3: Read/Write Single Byte from EEPROM
 
 Perform basic EEPROM operations.
 
@@ -190,7 +249,7 @@ Read value: 0xab
 
 ---
 
-## Step 3: Read/Write Multiple Bytes
+## Step 4: Read/Write Multiple Bytes
 
 Work with larger data blocks.
 
@@ -293,7 +352,7 @@ void loop() {
 
 ---
 
-## Step 4: Hexadecimal Dump
+## Step 5: Hexadecimal Dump
 
 Display EEPROM contents in hex format for debugging.
 
@@ -381,7 +440,7 @@ EEPROM Hex Dump (0x0000 - 0x0100)
 
 ---
 
-## Step 5: EEPROM Data Structure Storage
+## Step 6: EEPROM Data Structure Storage
 
 Store complex data structures in EEPROM.
 
@@ -491,7 +550,7 @@ void loop() {
 
 ---
 
-## Step 6: Multiple I²C Devices
+## Step 7: Multiple I²C Devices
 
 Work with multiple devices on the same bus.
 
@@ -598,5 +657,5 @@ void correctWrite(const uint8_t *data, size_t len) {
 
 ## Next Steps
 
-[OK] **Completed**: I²C communication and EEPROM validation  
-➜ **Next**: [Chapter 5: Complete System Demo](./chapter-05-complete-demo.md)
+[OK] **Completed**: I²C scan, BMI270, and EEPROM validation  
+Next: [Chapter 5: SPI MicroSD](./5-SPI-MicroSD)

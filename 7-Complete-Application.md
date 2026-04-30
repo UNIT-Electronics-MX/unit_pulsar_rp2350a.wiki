@@ -1,4 +1,4 @@
-# Chapter 5: Complete System Demo & Integration
+# Chapter 7: Complete Application
 
 **Objective**: Integrate all subsystems (MicroSD, HDMI, PSRAM, I²C) in one stable application with proper memory management.
 

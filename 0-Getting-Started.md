@@ -48,7 +48,7 @@ PULSAR is a development platform based on the Raspberry Pi RP2350 microcontrolle
 ### Step 2: Select Your Board
 
 1. Go to **Tools > Board > Raspberry Pi Pico/RP2040**
-2. Select **"Raspberry Pi Pico"** (works for RP2350 too)
+2. Select **"Raspberry Pi Pico 2"** (works for RP2350 too)
 
 ### Step 3: Configure PSRAM (CRITICAL)
 
@@ -65,140 +65,61 @@ PULSAR is a development platform based on the Raspberry Pi RP2350 microcontrolle
 
 ## Your First Program
 
-### Hello World with HDMI Display
+### Blink the Onboard LED
 
 Copy this code to test your setup:
 
 ```cpp
-#include <udvi_hstx.h>
-
-DVHSTXPinout pinConfig = {14, 18, 16, 12};
-DVHSTX16 display(pinConfig, DVHSTX_RESOLUTION_320x240);
-
 void setup() {
-  Serial.begin(115200);
-  
-  if (!display.begin()) {
-    Serial.println("ERROR: Display failed");
-    while (1) delay(100);
-  }
-  
-  Serial.println("Display initialized!");
+  pinMode(LED_BUILTIN, OUTPUT);
 }
 
 void loop() {
-  // Clear screen
-  display.fillScreen(0x0000);
-  
-  // Draw test pattern
-  display.fillRect(50, 50, 100, 100, 0xF800);    // Red
-  display.fillRect(170, 50, 100, 100, 0x07E0);   // Green
-  display.fillRect(50, 170, 100, 100, 0x001F);   // Blue
-  display.fillRect(170, 170, 100, 100, 0xFFFF);  // White
-  
-  // Draw text
-  display.setTextSize(2);
-  display.setTextColor(0x07FF);  // Cyan
-  display.setCursor(80, 10);
-  display.print("RP2350");
-  
-  delay(1000);
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(500);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(500);
 }
 ```
 
 **Instructions:**
 1. Paste the code above into Arduino IDE
 2. Click **Upload** (Ctrl+U)
-3. Connect an HDMI monitor
-4. You should see **colored squares** and **"RP2350"** text on your display
+3. Watch the onboard LED
+4. You should see it blinking every 500 ms
 
 ## How to Use This Documentation
 
-This documentation is organized into **5 educational chapters**:
+This documentation is organized from the easiest validation to the most complex application.
 
-### [Chapter 1: MicroSD Storage](./chapter-01-microsd.md)
-Learn to:
-- Initialize SD cards
-- Write and read files
-- List directories
-- Implement data logging
-
-**Time to learn**: 30-45 minutes  
-**Required hardware**: MicroSD card + slot
-
----
-
-### [Chapter 2: HDMI/DVI Video](./chapter-02-hdmi-video.md)
-Learn to:
-- Initialize the HSTX video peripheral
-- Draw shapes and text
-- Understand RGB565 color encoding
-- Optimize rendering performance
-
-**Time to learn**: 40-60 minutes  
-**Required hardware**: HDMI monitor
-
----
-
-### [Chapter 3: External PSRAM Memory](./chapter-03-psram-memory.md)
-Learn to:
-- Detect available PSRAM
-- Allocate static and dynamic memory
-- Test memory reliability
-- Monitor memory usage
-
-**Time to learn**: 25-35 minutes  
-**Required hardware**: None (onboard 8MB chip)
-
----
-
-### [Chapter 4: I²C Communication & EEPROM](./chapter-04-i2c-eeprom.md)
-Learn to:
-- Scan the I²C bus
-- Read and write EEPROM data
-- Handle multiple I²C devices
-- Implement data structures in EEPROM
-
-**Time to learn**: 35-50 minutes  
-**Required hardware**: EEPROM chip (optional)
-
----
-
-### [Chapter 5: Complete System Integration](./chapter-05-complete-demo.md)
-Learn to:
-- Integrate all subsystems
-- Manage memory efficiently
-- Maintain system stability
-- Monitor real-time performance
-
-**Time to learn**: 60-90 minutes  
-**Required hardware**: All optional components recommended
-
----
+| Order | Chapter | Focus |
+|---|---|---|
+| 1 | [Blinking LED](./1-Blinking-LED) | First upload and digital output |
+| 2 | [ADC Basics](./2-ADC-Basics) | Analog input reading |
+| 3 | [WS2812B Implementation](./3-WS2812B-Implementation) | RGB LED control |
+| 4 | [I²C Communication](./4-I2C-Communication) | Scan, BMI270 internal, EEPROM external |
+| 5 | [SPI MicroSD](./5-SPI-MicroSD) | SPI bus and file storage |
+| 6 | [HDMI Video](./6-HDMI-Video) | Advanced display output |
+| 7 | [Complete Application](./7-Complete-Application) | Full integration |
+| 8 | [PSRAM Memory](./8-PSRAM-Memory) | Advanced optimization |
+| 9 | [PDM Microphone](./9-PDM-Microphone) | Audio capture |
 
 ## Recommended Learning Path
 
-**New to RP2350?** Follow this order:
+For a new board, follow this order:
 
-1. [OK] **Start here**: [Chapter 3 - PSRAM Memory](./chapter-03-psram-memory.md)
-   - Best for understanding memory architecture
-   - Least hardware dependencies
+1. [Chapter 1 - Blinking LED](./1-Blinking-LED)
+2. [Chapter 2 - ADC Basics](./2-ADC-Basics)
+3. [Chapter 3 - WS2812B Implementation](./3-WS2812B-Implementation)
+4. [Chapter 4 - I²C Communication](./4-I2C-Communication)
+5. [Chapter 5 - SPI MicroSD](./5-SPI-MicroSD)
+6. [Chapter 6 - HDMI Video](./6-HDMI-Video)
+7. [Chapter 7 - Complete Application](./7-Complete-Application)
 
-2. ➜ **Next**: [Chapter 2 - HDMI Video](./chapter-02-hdmi-video.md)
-   - Visually rewarding
-   - Shows real-time rendering
+Optional advanced chapters:
 
-3. ➜ **Then**: [Chapter 1 - MicroSD Storage](./chapter-01-microsd.md)
-   - Data persistence
-   - File system operations
-
-4. ➜ **After that**: [Chapter 4 - I²C Communication](./chapter-04-i2c-eeprom.md)
-   - Sensor integration
-   - External devices
-
-5. [OK] **Finally**: [Chapter 5 - Complete Demo](./chapter-05-complete-demo.md)
-   - Put it all together
-   - Troubleshoot integration issues
+- [Chapter 8 - PSRAM Memory](./8-PSRAM-Memory)
+- [Chapter 9 - PDM Microphone](./9-PDM-Microphone)
 
 ---
 

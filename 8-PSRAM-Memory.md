@@ -1,4 +1,4 @@
-# Chapter 3: External PSRAM Memory
+# Chapter 8: External PSRAM Memory
 
 **Objective**: Extend available memory with an 8MB external PSRAM chip for large buffers and data structures.
 
@@ -528,4 +528,4 @@ PSRAM consumes additional power. In battery-powered applications:
 ## Next Steps
 
 [OK] **Completed**: External PSRAM memory validation  
-➜ **Next**: [Chapter 4: I²C Communication & EEPROM](./chapter-04-i2c-eeprom.md)
+Next: [Chapter 9: PDM Microphone](./9-PDM-Microphone)

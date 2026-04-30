@@ -1,6 +1,6 @@
-# Chapter 1: MicroSD Storage Subsystem
+# Chapter 5: SPI MicroSD
 
-**Objective**: Validate MicroSD card read/write operations using SDIO protocol mapped over SPI.
+**Objective**: Validate SPI bus operation through MicroSD card read/write examples.
 
 ## Hardware Configuration
 
@@ -451,5 +451,5 @@ To format on Windows:
 
 ## Next Steps
 
-[OK] **Completed**: MicroSD subsystem validation  
-➜ **Next**: [Chapter 2: HDMI/DVI Video Output](./chapter-02-hdmi-video.md)
+[OK] **Completed**: SPI and MicroSD validation  
+Next: [Chapter 6: HDMI/DVI Video Output](./6-HDMI-Video)
