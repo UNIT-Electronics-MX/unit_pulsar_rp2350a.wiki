@@ -133,342 +133,204 @@ Fully optimized and tested integration of all subsystems.
 ### Code
 
 ```cpp
-/*
- * PULSAR RP2350 - Complete Integrated Demo
- * - MicroSD storage via SDFS (GPIO 2,3,4,7)
- * - HDMI video output 320x240 (GPIO 14,18,16,12)
- * - External PSRAM 8MB (CS on GPIO 0)
- * - I²C communication (GPIO 8,9 or 24,25)
- */
+// Demo de cubo 3D controlado por IMU (BMI270)
+// Arduino Nano RP2350 + DVI + BMI270
+// Control del cubo con acelerómetro/giroscopio
 
 #include <Wire.h>
-#include <SPI.h>
-#include <SDFS.h>
 #include <udvi_hstx.h>
+#include "SparkFun_BMI270_Arduino_Library.h"
 
-// ===== CONFIGURATION =====
+// Configuración HDMI
+DVHSTXPinout pinConfig = {14, 18, 16, 12};
+DVHSTX16 display(pinConfig, DVHSTX_RESOLUTION_320x240);
 
-// GPIO Pin definitions
-#define I2C_SDA_PIN        8
-#define I2C_SCL_PIN        9
-#define HDMI_D0_PIN       14
-#define HDMI_D1_PIN       18
-#define HDMI_CLK_PIN      16
-#define HDMI_DE_PIN       12
-#define SD_MOSI_PIN        3
-#define SD_MISO_PIN        4
-#define SD_SCK_PIN         2
-#define SD_CS_PIN          7
+// Sensor BMI270
+BMI270 imu;
+uint8_t i2cAddress = BMI2_I2C_PRIM_ADDR + 1; // 0x69
 
-// I²C addresses
-#define EEPROM_ADDR       0x50
+// Vértices del cubo
+float vertices[8][3] = {
+  {-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
+  {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1}
+};
 
-// ===== CRITICAL: PSRAM VARIABLES =====
-#if defined(RP2350_PSRAM_CS)
-  uint8_t psramBuffer[1024] PSRAM;        // 1KB in PSRAM
-  uint8_t psramTestData[64] PSRAM;        // Test data in PSRAM
-#else
-  #error "PSRAM must be configured: Tools > PSRAM CS > GPIO 0"
-#endif
+// Aristas del cubo
+int edges[12][2] = {
+  {0, 1}, {1, 2}, {2, 3}, {3, 0},  // Cara frontal
+  {4, 5}, {5, 6}, {6, 7}, {7, 4},  // Cara trasera
+  {0, 4}, {1, 5}, {2, 6}, {3, 7}   // Conexiones
+};
 
-// ===== DISPLAY SETUP =====
-DVHSTXPinout hdmiPins = {HDMI_D0_PIN, HDMI_D1_PIN, HDMI_CLK_PIN, HDMI_DE_PIN};
-DVHSTX16 display(hdmiPins, DVHSTX_RESOLUTION_320x240);
+float angleX = 0, angleY = 0, angleZ = 0;
+int centerX, centerY;
+float scale = 40;
 
-// ===== TIMING VARIABLES =====
-unsigned long lastDisplayUpdate = 0;
-unsigned long lastLogTime = 0;
-unsigned long lastHeartbeat = 0;
-unsigned long lastPsramTest = 0;
-unsigned long lastMemoryWarn = 0;
+// Modo de control
+bool imuControl = true;  // true = IMU, false = auto-rotación
 
-const unsigned long DISPLAY_UPDATE_INTERVAL = 100;  // 10 FPS
-const unsigned long LOG_INTERVAL = 5000;            // 5 seconds
-const unsigned long HEARTBEAT_INTERVAL = 1000;      // 1 second
-const unsigned long PSRAM_TEST_INTERVAL = 60000;    // 60 seconds (if enabled)
-const unsigned long MEMORY_WARN_INTERVAL = 5000;    // 5 seconds
-
-// ===== STATE VARIABLES =====
-bool sd_available = false;
-bool psram_available = false;
-bool i2c_available = false;
-bool psram_tests_enabled = false;  // Disabled by default
-
-int last_free_heap = 0;
-uint32_t frame_count = 0;
-uint32_t log_count = 0;
-
-// ===== SETUP FUNCTION =====
 void setup() {
   Serial.begin(115200);
-  delay(1000);  // Wait for serial monitor
   
-  Serial.println("\n========== RP2350 Complete Demo ==========\n");
+  Serial.println("3D Cube IMU Control - RP2350");
   
-  // Print initial memory
-  Serial.print("Heap @ startup: ");
-  Serial.print(rp2040.getFreeHeap() / 1024);
-  Serial.println(" KB");
+  // PRIMERO: Inicializar display HDMI
+  if (!display.begin()) {
+    Serial.println("ERROR: Display no inicializado");
+    pinMode(LED_BUILTIN, OUTPUT);
+    while (true) digitalWrite(LED_BUILTIN, (millis() / 500) & 1);
+  }
   
-  // ===== Initialize I²C =====
-  Serial.println("Initializing I²C...");
-  Wire.setSDA(I2C_SDA_PIN);
-  Wire.setSCL(I2C_SCL_PIN);
+  Serial.println("Display OK: 320x240");
+  
+  centerX = display.width() / 2;
+  centerY = display.height() / 2;
+  
+  // SEGUNDO: Inicializar I2C para BMI270 (pines diferentes)
+  Wire.setSDA(8);
+  Wire.setSCL(9);
   Wire.begin();
   
-  // Test I²C connection
-  Wire.beginTransmission(EEPROM_ADDR);
-  if (Wire.endTransmission() == 0) {
-    Serial.println("[OK] I²C EEPROM found");
-    i2c_available = true;
+  delay(100);
+  
+  // Inicializar sensor BMI270
+  if (imu.beginI2C(i2cAddress) != BMI2_OK) {
+    Serial.println("WARNING: BMI270 no conectado");
+    Serial.println("Continuando con rotación automática");
+    imuControl = false;
   } else {
-    Serial.println("  I²C EEPROM not found (non-critical)");
+    Serial.println("BMI270 OK - Control IMU activado");
+    imuControl = true;
   }
   
-  // ===== Initialize HDMI Display =====
-  Serial.println("Initializing HDMI display...");
-  if (!display.begin()) {
-    Serial.println("[ERROR] Display init failed - CRITICAL");
-    while (1) delay(100);
-  }
-  Serial.println("[OK] HDMI display ready");
+  display.fillScreen(0x0000);
+  display.setTextSize(1);
+}
+
+void loop() {
+  // Limpiar pantalla
   display.fillScreen(0x0000);
   
-  // ===== Initialize MicroSD =====
-  Serial.println("Initializing MicroSD...");
-  SPI.setRX(SD_MISO_PIN);
-  SPI.setTX(SD_MOSI_PIN);
-  SPI.setSCK(SD_SCK_PIN);
-  SPI.begin();
-  
-  SDFSConfig cfg;
-  cfg.setCSPin(SD_CS_PIN);
-  cfg.setSPI(SPI);
-  
-  if (SDFS.setConfig(cfg) && SDFS.begin()) {
-    Serial.println("[OK] MicroSD ready");
-    sd_available = true;
-    // Create log file if doesn't exist
-    File f = SDFS.open("/system.log", "a");
-    if (f) f.close();
+  // Actualizar ángulos
+  if (imuControl) {
+    // Modo IMU: Leer sensor y controlar rotación
+    imu.getSensorData();
+    
+    // Usar giroscopio para controlar rotación
+    // Invertir/ajustar ejes según orientación deseada
+    angleX += imu.data.gyroX * 0.5;  // Escalar velocidad
+    angleY += imu.data.gyroY * 0.5;
+    angleZ += imu.data.gyroZ * 0.5;
+    
+    // Mantener ángulos en rango 0-360
+    if (angleX >= 360) angleX -= 360;
+    if (angleX < 0) angleX += 360;
+    if (angleY >= 360) angleY -= 360;
+    if (angleY < 0) angleY += 360;
+    if (angleZ >= 360) angleZ -= 360;
+    if (angleZ < 0) angleZ += 360;
+    
+    // Título
+    display.setCursor(5, 5);
+    display.setTextColor(0x07FF); // Cyan
+    display.print("IMU Control - BMI270");
+    
+    // Mostrar datos del sensor
+    display.setCursor(5, 220);
+    display.setTextColor(0xFFFF);
+    display.print("GX:");
+    display.print((int)imu.data.gyroX);
+    display.print(" GY:");
+    display.print((int)imu.data.gyroY);
+    display.print(" GZ:");
+    display.print((int)imu.data.gyroZ);
+    
   } else {
-    Serial.println("  MicroSD not found (non-critical)");
+    // Modo auto-rotación
+    angleX += 1.5;
+    angleY += 2.0;
+    angleZ += 1.0;
+    
+    if (angleX >= 360) angleX -= 360;
+    if (angleY >= 360) angleY -= 360;
+    if (angleZ >= 360) angleZ -= 360;
+    
+    // Título
+    display.setCursor(5, 5);
+    display.setTextColor(0xF800); // Rojo
+    display.print("Auto Mode - No IMU");
+    
+    // Información
+    display.setCursor(5, 220);
+    display.setTextColor(0xFFFF);
+    display.print("RX:");
+    display.print((int)angleX);
+    display.print(" RY:");
+    display.print((int)angleY);
+    display.print(" RZ:");
+    display.print((int)angleZ);
   }
   
-  // ===== Verify PSRAM =====
-  Serial.println("Checking PSRAM...");
-  #if defined(RP2350_PSRAM_CS)
-    if (rp2040.getPSRAMSize() > 0) {
-      Serial.print("[OK] PSRAM available: ");
-      Serial.print(rp2040.getPSRAMSize() / (1024*1024));
-      Serial.println(" MB");
-      psram_available = true;
-    } else {
-      Serial.println("[ERROR] PSRAM not detected");
-    }
-  #else
-    Serial.println("[ERROR] PSRAM not configured");
-  #endif
+  // Dibujar cubo
+  drawCube();
   
-  // Print final heap
-  Serial.print("\nHeap @ setup end: ");
-  Serial.print(rp2040.getFreeHeap() / 1024);
-  Serial.println(" KB");
-  
-  last_free_heap = rp2040.getFreeHeap();
-  
-  Serial.println("\n========== Ready for operation ==========\n");
+  delay(30);
 }
 
-// ===== LOOP FUNCTION =====
-void loop() {
-  // Update display (10 FPS, partial render)
-  if (millis() - lastDisplayUpdate >= DISPLAY_UPDATE_INTERVAL) {
-    updateDisplay();
-    lastDisplayUpdate = millis();
+void drawCube() {
+  // Array para vértices proyectados
+  int projected[8][2];
+  
+  // Proyectar cada vértice
+  for (int i = 0; i < 8; i++) {
+    float x = vertices[i][0];
+    float y = vertices[i][1];
+    float z = vertices[i][2];
+    
+    // Rotar en X
+    float rad = angleX * PI / 180;
+    float y1 = y * cos(rad) - z * sin(rad);
+    float z1 = y * sin(rad) + z * cos(rad);
+    
+    // Rotar en Y
+    rad = angleY * PI / 180;
+    float x2 = x * cos(rad) + z1 * sin(rad);
+    float z2 = -x * sin(rad) + z1 * cos(rad);
+    
+    // Rotar en Z
+    rad = angleZ * PI / 180;
+    float x3 = x2 * cos(rad) - y1 * sin(rad);
+    float y3 = x2 * sin(rad) + y1 * cos(rad);
+    
+    // Proyección ortográfica
+    projected[i][0] = centerX + (int)(x3 * scale);
+    projected[i][1] = centerY + (int)(y3 * scale);
   }
   
-  // Log to SD (every 5 seconds)
-  if (sd_available && millis() - lastLogTime > LOG_INTERVAL) {
-    logToSD();
-    lastLogTime = millis();
-    yield();
+  // Dibujar aristas
+  for (int i = 0; i < 12; i++) {
+    int v1 = edges[i][0];
+    int v2 = edges[i][1];
+    
+    // Color basado en la profundidad
+    uint16_t color;
+    if (i < 4) color = 0xF800;      // Rojo - cara frontal
+    else if (i < 8) color = 0x001F; // Azul - cara trasera
+    else color = 0x07E0;             // Verde - conexiones
+    
+    display.drawLine(
+      projected[v1][0], projected[v1][1],
+      projected[v2][0], projected[v2][1],
+      color
+    );
   }
   
-  // PSRAM test (optional, disabled by default)
-  if (psram_tests_enabled && psram_available && 
-      millis() - lastPsramTest > PSRAM_TEST_INTERVAL) {
-    testPSRAMQuick();
-    lastPsramTest = millis();
-    yield();
-  }
-  
-  // Heartbeat and memory monitoring
-  if (millis() - lastHeartbeat > HEARTBEAT_INTERVAL) {
-    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
-    monitorMemory();
-    lastHeartbeat = millis();
-  }
-  
-  // Prevent watchdog timeout
-  yield();
-  delay(50);  // 50ms loop delay
-}
-
-// ===== DISPLAY UPDATE =====
-void updateDisplay() {
-  // Clear content area only (not full screen)
-  display.fillRect(0, 30, 320, 190, 0x0000);
-  
-  // Title
-  display.setTextSize(2);
-  display.setTextColor(0x07FF);  // Cyan
-  display.setCursor(50, 5);
-  display.print("RP2350 System");
-  
-  // Status indicators
-  display.setTextSize(1);
-  display.setTextColor(0xFFFF);  // White
-  
-  int y = 40;
-  display.setCursor(10, y);
-  display.print("[");
-  display.setTextColor(i2c_available ? 0x07E0 : 0xF800);  // Green or Red
-  display.print(i2c_available ? "I2C✓" : "I2C✗");
-  display.setTextColor(0xFFFF);
-  display.print("] ");
-  display.setTextColor(sd_available ? 0x07E0 : 0xF800);
-  display.print("[SD✓] ");
-  display.setTextColor(psram_available ? 0x07E0 : 0xF800);
-  display.print("[PSRAM✓]");
-  
-  // Uptime
-  y += 20;
-  display.setTextColor(0xFFFF);
-  display.setCursor(10, y);
-  display.print("Uptime: ");
-  display.print(millis() / 1000);
-  display.print("s");
-  
-  // Frame counter
-  y += 15;
-  display.setCursor(10, y);
-  display.print("Frames: ");
-  display.print(frame_count);
-  
-  // Memory status
-  y += 15;
-  int freeHeap = rp2040.getFreeHeap();
-  display.setCursor(10, y);
-  display.print("RAM: ");
-  display.print(freeHeap / 1024);
-  display.print(" KB");
-  
-  if (psram_available) {
-    y += 15;
-    uint32_t freePsram = rp2040.getFreePSRAMHeap();
-    display.setCursor(10, y);
-    display.print("PSRAM: ");
-    display.print(freePsram / (1024*1024));
-    display.print(".");
-    display.print((freePsram / 1024) % 1024);
-    display.print(" MB");
-  }
-  
-  // Log count
-  y += 15;
-  display.setCursor(10, y);
-  display.print("Logs: ");
-  display.print(log_count);
-  
-  // Bottom status bar
-  display.fillRect(0, 220, 320, 20, 0x001F);  // Blue bar
-  display.setTextColor(0xFFFF);
-  display.setCursor(10, 224);
-  display.print("STABLE | Thread: ");
-  display.print(psram_tests_enabled ? "WITH TESTS" : "NORMAL");
-  
-  frame_count++;
-}
-
-// ===== SD CARD LOGGING =====
-void logToSD() {
-  File logFile = SDFS.open("/system.log", "a");
-  if (!logFile) {
-    Serial.println("[ERROR] Could not open log");
-    return;
-  }
-  
-  logFile.print(millis());
-  logFile.print(" | Heap: ");
-  logFile.print(rp2040.getFreeHeap() / 1024);
-  logFile.print("KB | Frames: ");
-  logFile.println(frame_count);
-  
-  logFile.flush();
-  logFile.close();
-  
-  log_count++;
-  Serial.print(".");  // Progress indicator
-}
-
-// ===== PSRAM QUICK TEST =====
-void testPSRAMQuick() {
-  // Quick validation: write/read pattern to test buffer
-  for (int i = 0; i < 64; i++) {
-    psramTestData[i] = i & 0xFF;
-  }
-  
-  bool valid = true;
-  for (int i = 0; i < 64; i++) {
-    if (psramTestData[i] != (i & 0xFF)) {
-      valid = false;
-      break;
-    }
-  }
-  
-  if (valid) {
-    Serial.println("[OK] PSRAM quick test passed");
-  } else {
-    Serial.println("[ERROR] PSRAM test failed!");
+  // Dibujar vértices
+  for (int i = 0; i < 8; i++) {
+    display.fillCircle(projected[i][0], projected[i][1], 2, 0xFFFF);
   }
 }
 
-// ===== MEMORY MONITORING =====
-void monitorMemory() {
-  int freeHeap = rp2040.getFreeHeap();
-  
-  // Print memory status
-  Serial.print("Heap: ");
-  Serial.print(freeHeap / 1024);
-  Serial.print("KB");
-  
-  // Warn if memory dropped significantly
-  if (last_free_heap > 0 && freeHeap < last_free_heap - 2048) {
-    Serial.print(" | WARN: -");
-    Serial.print((last_free_heap - freeHeap) / 1024);
-    Serial.print("KB!");
-  }
-  
-  if (psram_available) {
-    uint32_t freePsram = rp2040.getFreePSRAMHeap();
-    Serial.print(" | PSRAM: ");
-    Serial.print(freePsram / (1024*1024));
-    Serial.print("MB");
-  }
-  
-  Serial.println();
-  
-  last_free_heap = freeHeap;
-}
-
-// ===== OPTIONAL: Enable PSRAM Tests =====
-// Call this via Serial menu or touch input to enable
-void enablePSRAMTesting() {
-  psram_tests_enabled = !psram_tests_enabled;
-  Serial.print("PSRAM tests: ");
-  Serial.println(psram_tests_enabled ? "ENABLED" : "DISABLED");
-}
 ```
 
 ### Features Implemented
