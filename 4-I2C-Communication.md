@@ -130,8 +130,15 @@ uint8_t addr_imu_2 = BMI2_I2C_SEC_ADDR;   // 0x69
 
 void setup() {
   // Start serial
-  Serial.begin(115200);
-  Serial.println("BMI270 Example 1 - Basic Readings I2C");
+ // RP2040/RP2350: Esperar a que USB enumere ANTES de tocar I2C
+    // Esto evita que I2C bloquee IRQs y mate el CDC
+    uint32_t t0 = millis();
+    while (!Serial && millis() - t0 < 2000) {
+      delay(10);
+    }
+    delay(200);  // Margen extra de seguridad
+    
+    Serial.println("\n[RP2040/RP2350] USB CDC listo");
 
   pinMode(PIN_CS, OUTPUT);
   pinMode(PIN_SDO, OUTPUT);
@@ -140,7 +147,9 @@ void setup() {
   digitalWrite(PIN_SDO, HIGH);  // LOW = 0x68 || HIGH = 0x69
 
   // Initialize the I2C library
-  Wire.begin(SDA_PIN, SCL_PIN);
+  Wire.setSDA(SDA_PIN);
+  Wire.setSCL(SCL_PIN);
+  Wire.begin();
 
   bool imu_ok = false;
 
