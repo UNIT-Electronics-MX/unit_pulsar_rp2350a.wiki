@@ -2,6 +2,8 @@
 
 **Objective**: Control the 3 onboard NeoPixels on the RP2350 board.
 
+
+![NeoPixel LEDs](./assets/ws2812.png)
 ## Overview
 
 The board includes 3 integrated NeoPixels. They are useful for:
