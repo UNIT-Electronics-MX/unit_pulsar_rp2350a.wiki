@@ -32,6 +32,8 @@ const int adcPin = 26;
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);
+  analogReadResolution(12);
 }
 
 void loop() {
@@ -55,10 +57,20 @@ void loop() {
 3. Open Serial Monitor at `115200` baud.
 4. Change the input voltage and verify the ADC values change.
 
+> ⚠️ **Warning:** No conectes el sensor directamente a 5V, el ADC del RP2350 solo tolera 3.3V.
+
+> 💡 **Tip:** Promedia 16 lecturas para reducir el ruido.
+
 ## Expected Result
+<div align="center">
+  <img src="./assets/adc_result.png" alt="ADC Reading Demo" width="600">
+  <br>
+  <em>Potentiometer connected to GPIO 26 and live readings on the Serial Monitor.</em>
+</div>
 
 - Raw ADC values change with the analog input
 - Voltage estimate moves between `0.000 V` and `3.300 V`
+
 
 ## Threshold Example
 
@@ -69,6 +81,7 @@ const int ledPin = LED_BUILTIN;
 void setup() {
   Serial.begin(115200);
   pinMode(ledPin, OUTPUT);
+  analogReadResolution(12);
 }
 
 void loop() {
@@ -92,6 +105,7 @@ void loop() {
 | ADC always reads 0 | Check GND and sensor output wiring |
 | ADC always reads max | Verify input is not tied directly to 3.3V |
 | Noisy readings | Add averaging or a small capacitor on the signal |
+
 
 ## Next Steps
 

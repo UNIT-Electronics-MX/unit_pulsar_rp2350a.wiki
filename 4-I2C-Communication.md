@@ -13,7 +13,7 @@ The I²C (Inter-Integrated Circuit) bus uses two wires for data communication.
 | SDA (Data) | 8 or 24 | Serial Data Line |
 | SCL (Clock) | 9 or 25 | Serial Clock Line |
 
-> Recommended pair for RP2350 examples in this chapter: `SDA=8` and `SCL=9`.
+> Recommended pair for RP2350 examples in this chapter: `SDA=24` and `SCL=25`, because this pins are connected to the QWIIC Connector.
 
 ### About Qwiic
 
@@ -216,6 +216,14 @@ BMI270 detectado en 0x68
 BMI270 connected!
 Acceleration in g's	X: 0.012	Y: -0.006	Z: 1.001	Rotation in deg/sec	X: 0.021	Y: -0.030	Z: 0.004
 ```
+## Expected Result
+<div align="center">
+  <img src="./assets/bmi270.png" alt="Internal BMI270 Reading" width="600">
+  <br>
+  <em>Running bmi270 example</em>
+</div>
+
+> **Note:** The board shown in the GIF may differ from the current production version.
 
 ---
 
@@ -228,8 +236,8 @@ Perform basic EEPROM operations.
 ```cpp
 #include <Wire.h>
 
-#define SDA_PIN 8
-#define SCL_PIN 9
+#define SDA_PIN 24
+#define SCL_PIN 25
 #define EEPROM_ADDR 0x50
 
 // Read single byte from EEPROM
@@ -315,8 +323,8 @@ Work with larger data blocks.
 ```cpp
 #include <Wire.h>
 
-#define SDA_PIN 8
-#define SCL_PIN 9
+#define SDA_PIN 24
+#define SCL_PIN 25
 #define EEPROM_ADDR 0x50
 
 // Read multiple consecutive bytes
@@ -418,8 +426,8 @@ Display EEPROM contents in hex format for debugging.
 ```cpp
 #include <Wire.h>
 
-#define SDA_PIN 8
-#define SCL_PIN 9
+#define SDA_PIN 24
+#define SCL_PIN 25
 #define EEPROM_ADDR 0x50
 
 void eepromReadSeq(uint16_t memAddr, uint8_t *buf, size_t len) {
@@ -506,8 +514,8 @@ Store complex data structures in EEPROM.
 ```cpp
 #include <Wire.h>
 
-#define SDA_PIN 8
-#define SCL_PIN 9
+#define SDA_PIN 24
+#define SCL_PIN 25
 #define EEPROM_ADDR 0x50
 
 // Simple data structure to store
@@ -616,8 +624,8 @@ Work with multiple devices on the same bus.
 ```cpp
 #include <Wire.h>
 
-#define SDA_PIN 8
-#define SCL_PIN 9
+#define SDA_PIN 24
+#define SCL_PIN 25
 
 #define EEPROM_ADDR   0x50  // EEPROM
 #define RTC_ADDR      0x68  // Real-time clock (example)

@@ -69,6 +69,8 @@ void loop() {
 2. Upload the sketch.
 3. Verify the 3 onboard NeoPixels change color together.
 
+
+
 ## Brightness Control Example
 
 ```cpp
@@ -121,6 +123,15 @@ void loop() {
   }
 }
 ```
+## Expected Result
+<div align="center">
+  <img src="./assets/neopixel.gif" alt="ADC Reading Demo" width="600">
+  <br>
+  <em>Running pixel example with the 3 leds in the device.</em>
+</div>
+
+> **Note:** The board shown in the GIF may differ from the current production version.
+
 
 ## Troubleshooting
 
