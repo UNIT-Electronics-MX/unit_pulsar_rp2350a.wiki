@@ -57,9 +57,9 @@ void loop() {
 3. Open Serial Monitor at `115200` baud.
 4. Change the input voltage and verify the ADC values change.
 
-> ⚠️ **Warning:** No conectes el sensor directamente a 5V, el ADC del RP2350 solo tolera 3.3V.
+> ⚠️ **Warning:** Do not connect the sensor directly to 5V — the RP2350 ADC only tolerates 3.3V.
 
-> 💡 **Tip:** Promedia 16 lecturas para reducir el ruido.
+> 💡 **Tip:** Average 16 readings to reduce noise.
 
 ## Expected Result
 <div align="center">

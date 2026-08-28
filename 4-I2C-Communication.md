@@ -99,9 +99,8 @@ void loop() {
 ```
 Starting I²C scan...
 
-[OK] Device found at 0x50
 [OK] Device found at 0x68
-Scan complete. Found 2 device(s)
+Scan complete. Found 1 device(s)
 ```
 
 ---
@@ -210,7 +209,7 @@ void loop() {
 ### Expected Output
 
 ```text
-BMI270 Example 1 - Basic Readings I2C
+[RP2040/RP2350] USB CDC listo
 Inicializando BMI270...
 BMI270 detectado en 0x68
 BMI270 connected!

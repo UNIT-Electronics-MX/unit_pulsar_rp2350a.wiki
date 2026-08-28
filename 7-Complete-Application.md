@@ -707,35 +707,26 @@ void countFiles() {
   Serial.println("\n--- Archivos en SD ---");
   fileCount = 0;
   
-  File root = SDFS.open("/", "r");
-  if (!root || !root.isDirectory()) {
-    Serial.println("Error abriendo raíz");
-    return;
-  }
-  
-  File file = root.openNextFile();
-  while (file) {
+  Dir dir = SDFS.openDir("/");
+  while (dir.next()) {
     fileCount++;
     
     // Solo mostrar primeros 10 para ahorrar RAM
     if (fileCount <= 10) {
       Serial.print("  ");
-      if (file.isDirectory()) {
+      if (dir.isDirectory()) {
         Serial.print("[DIR]  ");
       } else {
         Serial.print("[FILE] ");
       }
-      Serial.print(file.name());
+      Serial.print(dir.fileName());
       Serial.print(" (");
-      Serial.print(file.size());
+      Serial.print(dir.fileSize());
       Serial.println(" bytes)");
     }
     
-    file.close();
     yield();  // Dar tiempo entre archivos
-    file = root.openNextFile();
   }
-  root.close();
   
   Serial.print("Total: ");
   Serial.print(fileCount);

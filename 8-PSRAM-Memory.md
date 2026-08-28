@@ -258,7 +258,7 @@ void loop() {
 | Function | Purpose |
 |----------|---------|
 | `pmalloc(size)` | Allocate `size` bytes from PSRAM heap |
-| `pfree(ptr)` | Free memory pointed to by `ptr` |
+| `free(ptr)` | Free memory pointed to by `ptr` |
 | `prealloc(ptr, size)` | Resize allocated memory |
 
 ---

@@ -125,7 +125,7 @@ void loop() {
 ```
 ## Expected Result
 <div align="center">
-  <img src="./assets/neopixel.gif" alt="ADC Reading Demo" width="600">
+  <img src="./assets/neopixel.gif" alt="WS2812B Running Pixel Demo" width="600">
   <br>
   <em>Running pixel example with the 3 leds in the device.</em>
 </div>
