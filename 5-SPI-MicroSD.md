@@ -67,15 +67,19 @@ void setup() {
   
   Serial.println("[OK] SD card initialized successfully");
   
-  // Get SD card size
-  uint64_t cardSize = SDFS.totalBytes();
-  uint64_t usedSize = SDFS.usedBytes();
+  // Get SD card size. This core exposes it through info(FSInfo&),
+  // not the ESP32-style totalBytes() / usedBytes() calls.
+  FSInfo fsInfo;
+  if (!SDFS.info(fsInfo)) {
+    Serial.println("[ERROR] Could not read filesystem info");
+    return;
+  }
   
   Serial.print("Card Size: ");
-  Serial.print(cardSize / (1024*1024));
+  Serial.print((uint32_t)(fsInfo.totalBytes / (1024 * 1024)));
   Serial.println(" MB");
   Serial.print("Used Space: ");
-  Serial.print(usedSize / (1024*1024));
+  Serial.print((uint32_t)(fsInfo.usedBytes / (1024 * 1024)));
   Serial.println(" MB");
 }
 
@@ -152,13 +156,18 @@ void setup() {
   myFile.println("RP2350 Test Line 2");
   myFile.println("Timestamp: " + String(millis()));
   
-  // CRITICAL: Call flush() to ensure data integrity
-  if (!myFile.flush()) {
-    Serial.println("[ERROR] ERROR: Flush failed");
-  }
+  // Push buffered data to the card. Returns void on this core.
+  myFile.flush();
   
+  // flush() cannot report failure, so verify the size before closing
+  size_t written = myFile.size();
   myFile.close();
-  Serial.println("[OK] File written successfully");
+  
+  if (written == 0) {
+    Serial.println("[ERROR] Nothing was written to the card");
+    return;
+  }
+  Serial.printf("[OK] File written successfully (%u bytes)\n", written);
   
   // === READ OPERATION ===
   Serial.println("\nReading from file...");
@@ -196,7 +205,7 @@ void loop() {
 [OK] SD card ready
 
 Writing to file...
-[OK] File written successfully
+[OK] File written successfully (57 bytes)
 
 Reading from file...
 Content:
@@ -223,71 +232,62 @@ This example shows how to list all files in a directory.
 #define SCK_PIN  2
 #define CS_PIN   7
 
-// Function to recursively list files
-void listFiles(const char *dirname, uint8_t levels) {
-  File root = SDFS.open(dirname);
-  
-  if (!root || !root.isDirectory()) {
-    Serial.println("Error: Could not open directory");
-    return;
-  }
-  
-  File file = root.openNextFile();
-  
-  while (file) {
-    // Print indentation based on directory depth
-    for (uint8_t i = 0; i < levels; i++) {
+// Listado recursivo con la API nativa Dir del core
+void listFiles(const String &path, uint8_t level) {
+  Dir dir = SDFS.openDir(path);
+
+  while (dir.next()) {
+    for (uint8_t i = 0; i < level; i++) {
       Serial.print("  ");
     }
-    
-    if (file.isDirectory()) {
+
+    String name = dir.fileName();
+    // Ruta absoluta para la llamada recursiva
+    String full = path.endsWith("/") ? path + name : path + "/" + name;
+
+    if (dir.isDirectory()) {
       Serial.print("[DIR]  ");
-      Serial.println(file.name());
-      
-      // Recurse into subdirectories
-      if (levels < 3) {  // Limit recursion depth
-        listFiles(file.name(), levels + 1);
+      Serial.println(name);
+      if (level < 3) {           // límite de profundidad
+        listFiles(full, level + 1);
       }
     } else {
       Serial.print("[FILE] ");
-      Serial.print(file.name());
+      Serial.print(name);
       Serial.print(" (");
-      Serial.print(file.size());
+      Serial.print(dir.fileSize());
       Serial.println(" bytes)");
     }
-    
-    file = root.openNextFile();
   }
-  
-  root.close();
 }
 
 void setup() {
   Serial.begin(115200);
-  while (!Serial) delay(10);
-  
-  // Initialize SD card
+  while (!Serial) {
+    delay(10);
+  }
+
   SPI.setRX(MISO_PIN);
   SPI.setTX(MOSI_PIN);
   SPI.setSCK(SCK_PIN);
   SPI.begin();
-  
+
   SDFSConfig cfg;
   cfg.setCSPin(CS_PIN);
   cfg.setSPI(SPI);
-  
+
   if (!SDFS.setConfig(cfg) || !SDFS.begin()) {
     Serial.println("[ERROR] SD initialization failed");
     return;
   }
-  
-  Serial.println("📁 Directory Listing:\n");
+
+  Serial.println("Directory Listing:\n");
   listFiles("/", 0);
 }
 
 void loop() {
-  // Nothing to do
 }
+
 ```
 
 ### Expected Output
@@ -415,16 +415,26 @@ File f2 = SDFS.open("/file2.txt", "r");
 f2.close();
 ```
 
-### Critical: Always Call flush()
+### Calling flush()
 
-After writing data, **always call `flush()`** to guarantee data integrity:
+`File` inherits from `Stream`, so **`flush()` returns `void`** on this core (the `bool flush()` signature belongs to SdFat, a different library):
+
+```cpp
+void flush() override;   // cores/rp2040/FS.h
+```
+
+Writing `if (!f.flush())` will not compile. Call it plainly:
 
 ```cpp
 File f = SDFS.open("/data.txt", "w");
 f.println("Important data");
-f.flush();  // Don't skip this!
+f.flush();
 f.close();
 ```
+
+`close()` already flushes internally, so an explicit `flush()` only matters when you keep the file **open** across writes (logging loops) and want the data on the card before a possible power cut.
+
+Neither `flush()` nor `close()` reports a write error. The only real verification is checking `size()` before closing, or reading the file back.
 
 ### SD Card Formatting
 
@@ -443,7 +453,7 @@ To format on Windows:
 |-------|----------|
 | "SD initialization failed" | Check GPIO wiring, ensure card is FAT32 formatted |
 | "Could not create file" | Verify card has free space, check write permissions |
-| File appears empty | Make sure to call `flush()` before `close()` |
+| File appears empty | Check `size()` before `close()`; if 0, the write never reached the card |
 | Slow write speed | Reduce SPI frequency if too high for your card |
 | Files corrupt after power cut | Always use `flush()` after critical writes |
 

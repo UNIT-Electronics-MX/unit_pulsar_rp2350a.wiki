@@ -244,7 +244,7 @@ void setup() {
   }
   
   // Free memory
-  pfree(ptr);
+  free(ptr);
   Serial.println("[OK] Memory freed");
 }
 

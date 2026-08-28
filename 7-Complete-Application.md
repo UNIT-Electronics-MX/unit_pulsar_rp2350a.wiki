@@ -1,6 +1,6 @@
 # Chapter 7: Complete Application
 
-**Objective**: Integrate all subsystems (MicroSD, HDMI, PSRAM, I²C) in one stable application with proper memory management.
+**Objective**: Integrate all subsystems (MicroSD, HDMI, PSRAM, I²C, PDM Microphone) in one stable application with proper memory management.
 
 ## Overview
 
@@ -19,18 +19,16 @@ This chapter shows how to integrate everything while maintaining stability.
 **Problem**: Without proper PSRAM usage, the system crashes after 1-2 minutes.
 
 ```cpp
-// [ERROR] WRONG: Large buffers in SRAM
-uint8_t psramBuffer[262144];              // 256 KB wasted SRAM!
-uint8_t testData[10240];                  // 10 KB in SRAM
-uint16_t framebuffer[320*240] = {...};    // 153 KB in SRAM
+// [ERROR] WRONG: Buffers in SRAM
+uint8_t psramBuffer[1024];                // 1 KB wasted SRAM
+uint8_t psramTestData[64];                // 64 bytes in SRAM
 
 // [OK] CORRECT: Buffers in PSRAM
-uint8_t psramBuffer[262144] PSRAM;        // 256 KB in external memory
-uint8_t testData[10240] PSRAM;            // 10 KB in external memory
-uint16_t framebuffer[320*240] PSRAM={}; // 153 KB in external memory
+uint8_t psramBuffer[1024] PSRAM;          // 1 KB in external memory
+uint8_t psramTestData[64] PSRAM;          // 64 bytes in external memory
 ```
 
-**Impact**: Frees ~420 KB of precious SRAM for the application.
+**Impact**: Keeps PSRAM-eligible buffers out of SRAM. Buffer sizes are intentionally minimal here to limit PSRAM overhead — the HDMI framebuffer, which is the larger (153 KB) consumer, is handled separately in [Issue 5](#issue-5-153-kb-framebuffer-waste).
 
 ### Issue 2: Display Rendering Bottleneck
 
@@ -49,7 +47,7 @@ void loop() {
   if (millis() - lastUpdate >= 100) {     // 10 FPS
     display.fillRect(60, 60, 200, 120, 0x0000);   // Update only content area
     display.fillRect(0, 0, 320, 15, 0x0000);      // Top bar
-    display.fillRect(0, 225, 320, 15, 0x0000);    // Bottom bar
+    display.fillRect(0, 215, 155, 25, 0x0000);    // Bottom-left only (right side is cleared by drawAudioGraph)
     drawContent();
     lastUpdate = millis();
   }
@@ -105,8 +103,8 @@ void loop() {
     testPSRAM();
     yield();    // Let system run
   }
-  delay(50);    // 50ms sleep
   yield();      // Always yield before sleep
+  delay(50);    // 50ms sleep
 }
 ```
 
@@ -117,9 +115,9 @@ void loop() {
 **Problem**: HDMI framebuffer consume 30% of total SRAM.
 
 ```cpp
-// Current: 153 KB in SRAM (when library allows)
-// Future: Move to PSRAM when UDVI_HSTX supports it
-uint16_t framebuffer[76800] PSRAM;
+// Future enhancement: move framebuffer to external PSRAM
+// once UDVI_HSTX supports it (currently managed internally in SRAM)
+uint16_t framebuffer[76800] PSRAM;  // Not yet implemented
 ```
 
 **Impact**: Frees 153 KB for application (once supported).
@@ -131,31 +129,62 @@ uint16_t framebuffer[76800] PSRAM;
 Fully optimized and tested integration of all subsystems.
 
 ### Code
-
 ```cpp
-// Demo de cubo 3D controlado por IMU (BMI270)
-// Arduino Nano RP2350 + DVI + BMI270
-// Control del cubo con acelerómetro/giroscopio
+// Demo Completa: HDMI + IMU (BMI270) + MicroSD + PSRAM + PDM Microphone
+// Arduino Nano RP2350 - Cubo 3D con logging a SD, PSRAM y audio
+// Control con acelerómetro/giroscopio y captura de audio
 
 #include <Wire.h>
+#include <SPI.h>
+#include <SDFS.h>
 #include <udvi_hstx.h>
+#include <PDM.h>
 #include "SparkFun_BMI270_Arduino_Library.h"
 
-// Configuración HDMI
+// ============ CONFIGURACIÓN HDMI ============
 DVHSTXPinout pinConfig = {14, 18, 16, 12};
 DVHSTX16 display(pinConfig, DVHSTX_RESOLUTION_320x240);
 
-// Sensor BMI270
+// ============ CONFIGURACIÓN BMI270 ============
 BMI270 imu;
 uint8_t i2cAddress = BMI2_I2C_PRIM_ADDR + 1; // 0x69
 
-// Vértices del cubo
+// ============ CONFIGURACIÓN MICRO SD ============
+#define SD_MOSI_PIN 3  // SDIO_CMD
+#define SD_MISO_PIN 4  // SDIO_DAT0
+#define SD_SCK_PIN  2  // SDIO_CLK
+#define SD_CS_PIN   7  // SDIO_DAT3
+
+// ============ CONFIGURACIÓN PSRAM ============
+#if defined(RP2350_PSRAM_CS)
+  #define PSRAM_TEST_SIZE 64   // Solo 64 bytes - mínimo
+  uint8_t psramBuffer[1024] PSRAM;  // Solo 1KB en PSRAM (reducido de 256KB)
+  uint8_t psramTestData[PSRAM_TEST_SIZE] PSRAM;  // Test data también en PSRAM
+#endif
+
+// ============ CONFIGURACIÓN PDM MICROPHONE ============
+static const int kSampleRate = 8000;
+static const int kChannels = 1;
+static const size_t kSampleBufferCount = 128;  // Reducido a 128 para ahorrar RAM
+static const int kPdmDinPin = 11;
+static const int kPdmClkPin = 10;
+
+static int16_t sampleBuffer[kSampleBufferCount];
+static volatile size_t samplesRead = 0;
+static volatile int audioLevelRMS = 0;  // Nivel RMS del audio (0-32767)
+bool pdmAvailable = false;
+
+// Buffer de historial de audio para gráfica (últimos 64 valores RMS)
+#define AUDIO_HISTORY_SIZE 64
+int audioHistory[AUDIO_HISTORY_SIZE];
+int audioHistoryIndex = 0;
+
+// ============ VARIABLES DEL CUBO 3D ============
 float vertices[8][3] = {
   {-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
   {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1}
 };
 
-// Aristas del cubo
 int edges[12][2] = {
   {0, 1}, {1, 2}, {2, 3}, {3, 0},  // Cara frontal
   {4, 5}, {5, 6}, {6, 7}, {7, 4},  // Cara trasera
@@ -164,89 +193,212 @@ int edges[12][2] = {
 
 float angleX = 0, angleY = 0, angleZ = 0;
 int centerX, centerY;
-float scale = 40;
+float scale = 30;  // Reducido para dejar espacio
 
-// Modo de control
-bool imuControl = true;  // true = IMU, false = auto-rotación
+// ============ ESTADO DEL SISTEMA ============
+bool imuControl = true;   // true = IMU, false = auto
+bool sdAvailable = false; // Estado de la SD
+int fileCount = 0;        // Archivos en SD
+unsigned long lastLogTime = 0;
+unsigned long logInterval = 5000; // Log cada 5 segundos
+
+// Estado PSRAM
+bool psramAvailable = false;
+int psramSizeMB = 0;
+int psramFreeKB = 0;
+unsigned long lastPSRAMTest = 0;
+unsigned long psramTestInterval = 60000; // Test cada 60 segundos (muy reducido)
+int psramTestsPassed = 0;
+bool enablePSRAMTests = false;  // Deshabilitar tests por defecto para ahorrar RAM
+
+// Heartbeat y diagnóstico
+unsigned long frameCount = 0;
+unsigned long lastHeartbeat = 0;
+unsigned long lastDisplayUpdate = 0;
+unsigned long displayUpdateInterval = 100; // Actualizar display cada 100ms (10 FPS)
+int lastFreeHeap = 0;
+
+// ============ CALLBACK PDM ============
+void onPdmData() {
+  const int bytesAvailable = PDM.available();
+  if (bytesAvailable <= 0) {
+    return;
+  }
+
+  const int bytesToRead = min(bytesAvailable, (int)sizeof(sampleBuffer));
+  const int bytesRead = PDM.read((void*)sampleBuffer, bytesToRead);
+  if (bytesRead > 0) {
+    samplesRead = (size_t)bytesRead / sizeof(sampleBuffer[0]);
+    
+    // Calcular RMS rápido (cada 10 muestras para ahorrar CPU)
+    int32_t sum = 0;
+    for (size_t i = 0; i < samplesRead; i += 10) {
+      int32_t sample = sampleBuffer[i];
+      sum += sample * sample;
+    }
+    audioLevelRMS = (int)sqrt(sum / (samplesRead / 10));
+    
+    // Guardar en historial para la gráfica
+    audioHistory[audioHistoryIndex] = audioLevelRMS;
+    audioHistoryIndex = (audioHistoryIndex + 1) % AUDIO_HISTORY_SIZE;
+  }
+}
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);
   
-  Serial.println("3D Cube IMU Control - RP2350");
+  // LED para heartbeat
+  pinMode(LED_BUILTIN, OUTPUT);
   
-  // PRIMERO: Inicializar display HDMI
+  Serial.println("\n========================================");
+  Serial.println("Demo Completa RP2350");
+  Serial.println("HDMI + BMI270 + MicroSD + PSRAM + PDM");
+  Serial.println("========================================\n");
+  
+  // Mostrar RAM disponible al inicio
+  Serial.print("RAM libre inicial: ");
+  Serial.print(rp2040.getFreeHeap() / 1024);
+  Serial.println(" KB\n");
+  
+  // ============ PASO 1: Inicializar HDMI ============
+  Serial.print("1. Inicializando Display HDMI... ");
   if (!display.begin()) {
-    Serial.println("ERROR: Display no inicializado");
+    Serial.println("ERROR!");
     pinMode(LED_BUILTIN, OUTPUT);
     while (true) digitalWrite(LED_BUILTIN, (millis() / 500) & 1);
   }
-  
-  Serial.println("Display OK: 320x240");
+  Serial.println("OK (320x240)");
   
   centerX = display.width() / 2;
   centerY = display.height() / 2;
   
-  // SEGUNDO: Inicializar I2C para BMI270 (pines diferentes)
+  display.fillScreen(0x0000);
+  display.setTextSize(1);
+  display.setCursor(10, 10);
+  display.setTextColor(0x07FF);
+  display.print("Iniciando sistema...");
+  
+  // ============ PASO 2: Inicializar I2C para BMI270 ============
+  Serial.print("2. Inicializando I2C (SDA=8, SCL=9)... ");
   Wire.setSDA(8);
   Wire.setSCL(9);
   Wire.begin();
-  
   delay(100);
+  Serial.println("OK");
   
-  // Inicializar sensor BMI270
+  Serial.print("3. Inicializando BMI270... ");
   if (imu.beginI2C(i2cAddress) != BMI2_OK) {
-    Serial.println("WARNING: BMI270 no conectado");
-    Serial.println("Continuando con rotación automática");
+    Serial.println("NO DETECTADO (modo auto)");
     imuControl = false;
   } else {
-    Serial.println("BMI270 OK - Control IMU activado");
+    Serial.println("OK");
     imuControl = true;
   }
   
+  // ============ PASO 3: Inicializar SPI para MicroSD ============
+  Serial.print("4. Inicializando SPI para SD... ");
+  SPI.setRX(SD_MISO_PIN);
+  SPI.setTX(SD_MOSI_PIN);
+  SPI.setSCK(SD_SCK_PIN);
+  SPI.begin();
+  Serial.println("OK");
+  
+  Serial.print("5. Inicializando MicroSD (CS=7)... ");
+  SDFSConfig cfg;
+  cfg.setCSPin(SD_CS_PIN);
+  cfg.setSPI(SPI);
+  
+  if (!SDFS.setConfig(cfg) || !SDFS.begin()) {
+    Serial.println("NO DISPONIBLE");
+    sdAvailable = false;
+  } else {
+    Serial.println("OK");
+    sdAvailable = true;
+    countFiles();
+    createLogFile();
+  }
+  
+  // ============ PASO 6: Verificar PSRAM ============
+  Serial.print("6. Verificando PSRAM... ");
+  
+#if defined(RP2350_PSRAM_CS)
+  psramSizeMB = rp2040.getPSRAMSize() / (1024 * 1024);
+  if (psramSizeMB > 0) {
+    psramFreeKB = rp2040.getFreePSRAMHeap() / 1024;
+    psramAvailable = true;
+    Serial.print("OK (");
+    Serial.print(psramSizeMB);
+    Serial.print(" MB, ");
+    Serial.print(psramFreeKB);
+    Serial.println(" KB free)");
+    
+    // Test inicial rápido (deshabilitado por defecto)
+    // if (testPSRAM()) {
+    //   psramTestsPassed++;
+    //   Serial.println("   Test inicial: PASS");
+    // }
+    Serial.println("   Tests PSRAM: DESHABILITADOS (ahorra RAM)");
+  } else {
+    Serial.println("NO DISPONIBLE");
+    psramAvailable = false;
+  }
+#else
+  Serial.println("NO CONFIGURADO (define RP2350_PSRAM_CS)");
+  psramAvailable = false;
+#endif
+  
+  // ============ PASO 7: Inicializar PDM Microphone ============
+  Serial.print("7. Inicializando PDM Microphone... ");
+  
+  // Inicializar historial de audio en cero
+  for (int i = 0; i < AUDIO_HISTORY_SIZE; i++) {
+    audioHistory[i] = 0;
+  }
+  
+  PDM.setDIN(kPdmDinPin);
+  PDM.setCLK(kPdmClkPin);
+  PDM.onReceive(onPdmData);
+  PDM.setBufferSize(sizeof(sampleBuffer));
+
+  if (!PDM.begin(kChannels, kSampleRate)) {
+    Serial.println("NO DISPONIBLE");
+    pdmAvailable = false;
+  } else {
+    Serial.print("OK (");
+    Serial.print(kSampleRate);
+    Serial.println(" Hz, GPIO10/11)");
+    pdmAvailable = true;
+  }
+  
+  Serial.println("\n========================================");
+  Serial.println("Sistema listo!");
+  Serial.print("RAM libre final: ");
+  Serial.print(rp2040.getFreeHeap() / 1024);
+  Serial.println(" KB");
+  Serial.println("========================================\n");
+  
+  // Mostrar resumen en pantalla
   display.fillScreen(0x0000);
-  display.setTextSize(1);
+  delay(500);
 }
 
 void loop() {
-  // Limpiar pantalla
-  display.fillScreen(0x0000);
-  
-  // Actualizar ángulos
+  // ============ ACTUALIZAR ÁNGULOS (siempre) ============
   if (imuControl) {
-    // Modo IMU: Leer sensor y controlar rotación
+    // Modo IMU: Leer sensor
     imu.getSensorData();
     
-    // Usar giroscopio para controlar rotación
-    // Invertir/ajustar ejes según orientación deseada
-    angleX += imu.data.gyroX * 0.5;  // Escalar velocidad
-    angleY += imu.data.gyroY * 0.5;
-    angleZ += imu.data.gyroZ * 0.5;
+    angleX += imu.data.gyroX * 0.3;
+    angleY += imu.data.gyroY * 0.3;
+    angleZ += imu.data.gyroZ * 0.3;
     
-    // Mantener ángulos en rango 0-360
-    if (angleX >= 360) angleX -= 360;
-    if (angleX < 0) angleX += 360;
-    if (angleY >= 360) angleY -= 360;
-    if (angleY < 0) angleY += 360;
-    if (angleZ >= 360) angleZ -= 360;
-    if (angleZ < 0) angleZ += 360;
-    
-    // Título
-    display.setCursor(5, 5);
-    display.setTextColor(0x07FF); // Cyan
-    display.print("IMU Control - BMI270");
-    
-    // Mostrar datos del sensor
-    display.setCursor(5, 220);
-    display.setTextColor(0xFFFF);
-    display.print("GX:");
-    display.print((int)imu.data.gyroX);
-    display.print(" GY:");
-    display.print((int)imu.data.gyroY);
-    display.print(" GZ:");
-    display.print((int)imu.data.gyroZ);
-    
+    // Mantener en rango
+    angleX = fmod(angleX, 360);
+    angleY = fmod(angleY, 360);
+    angleZ = fmod(angleZ, 360);
   } else {
-    // Modo auto-rotación
+    // Modo auto
     angleX += 1.5;
     angleY += 2.0;
     angleZ += 1.0;
@@ -254,69 +406,221 @@ void loop() {
     if (angleX >= 360) angleX -= 360;
     if (angleY >= 360) angleY -= 360;
     if (angleZ >= 360) angleZ -= 360;
+  }
+  
+  // ============ ACTUALIZAR DISPLAY (solo cada 100ms para aliviar carga) ============
+  if (millis() - lastDisplayUpdate >= displayUpdateInterval) {
+    // Borrar solo el área central del cubo (mucho más pequeña)
+    display.fillRect(60, 60, 200, 120, 0x0000);  // Área reducida
     
-    // Título
-    display.setCursor(5, 5);
+    // ============ DIBUJAR CUBO ============
+    drawCube();
+    
+    // ============ MOSTRAR INFO SUPERIOR ============
+    // Limpiar barra superior para evitar solapamiento de texto
+    display.fillRect(0, 0, 320, 15, 0x0000);
+  
+  display.setTextSize(1);
+  display.setCursor(5, 5);
+  
+  if (imuControl) {
+    display.setTextColor(0x07E0); // Verde
+    display.print("IMU: OK");
+  } else {
     display.setTextColor(0xF800); // Rojo
-    display.print("Auto Mode - No IMU");
+    display.print("IMU: AUTO");
+  }
+  
+  // Estado SD
+  display.setCursor(80, 5);
+  if (sdAvailable) {
+    display.setTextColor(0x07E0); // Verde
+    display.print("SD: ");
+    display.print(fileCount);
+    display.print(" files");
+  } else {
+    display.setTextColor(0xF800); // Rojo
+    display.print("SD: N/A");
+  }
+  
+  // Estado PSRAM
+  display.setCursor(200, 5);
+  if (psramAvailable) {
+    display.setTextColor(0x07E0); // Verde
+    display.print("RAM:");
+    display.print(psramSizeMB);
+    display.print("M");
+  } else {
+    display.setTextColor(0xF800); // Rojo
+    display.print("RAM:N/A");
+  }
+  
+  // Estado PDM Microphone
+  display.setCursor(260, 5);
+  if (pdmAvailable) {
+    display.setTextColor(0x07E0); // Verde
+    display.print("MIC");
+  } else {
+    display.setTextColor(0xF800); // Rojo
+    display.print("---");
+  }
+  
+  // Barra de nivel de audio (si está disponible)
+  if (pdmAvailable && audioLevelRMS > 0) {
+    // Mapear RMS a ancho de barra (0-60 píxeles)
+    int barWidth = map(audioLevelRMS, 0, 10000, 0, 60);
+    barWidth = constrain(barWidth, 0, 60);
     
-    // Información
-    display.setCursor(5, 220);
-    display.setTextColor(0xFFFF);
-    display.print("RX:");
+    // Dibujar barra de audio
+    display.fillRect(258, 12, 60, 3, 0x0000);  // Limpiar fondo
+    if (barWidth > 0) {
+      uint16_t barColor = 0x07E0;  // Verde por defecto
+      if (audioLevelRMS > 7000) barColor = 0xF800;  // Rojo si está alto
+      else if (audioLevelRMS > 4000) barColor = 0xFFE0;  // Amarillo medio
+      
+      display.fillRect(258, 12, barWidth, 3, barColor);
+    }
+  }
+  
+  // Tests PSRAM pasados (pequeño contador)
+  if (psramAvailable && psramTestsPassed > 0) {
+    display.setCursor(300, 5);
+    display.setTextColor(0xFFE0); // Amarillo
+    display.print(psramTestsPassed);
+  }
+  
+  // ============ MOSTRAR DATOS SENSOR ============
+  // Limpiar barra inferior (solo la parte izquierda, no tocar la gráfica)
+  display.fillRect(0, 215, 155, 25, 0x0000);  // Solo lado izquierdo
+  
+  display.setCursor(5, 220);
+  display.setTextColor(0xFFE0); // Amarillo
+  display.setTextSize(1);
+  
+  if (imuControl) {
+    display.print("G:");
+    display.print((int)imu.data.gyroX);
+    display.print(",");
+    display.print((int)imu.data.gyroY);
+    display.print(",");
+    display.print((int)imu.data.gyroZ);
+    
+    display.setCursor(5, 230);
+    display.print("A:");
+    display.print((int)(imu.data.accelX * 100));
+    display.print(",");
+    display.print((int)(imu.data.accelY * 100));
+    display.print(",");
+    display.print((int)(imu.data.accelZ * 100));
+  } else {
+    display.print("Auto: ");
     display.print((int)angleX);
-    display.print(" RY:");
+    display.print(" ");
     display.print((int)angleY);
-    display.print(" RZ:");
+    display.print(" ");
     display.print((int)angleZ);
   }
   
-  // Dibujar cubo
-  drawCube();
+  // Dibujar gráfica de audio (esquina inferior derecha)
+  if (pdmAvailable) {
+    drawAudioGraph();
+  }
   
-  delay(30);
+    lastDisplayUpdate = millis();
+  } // Fin de actualización del display
+  
+  // ============ LOG A SD (cada 5 seg) ============
+  if (sdAvailable && (millis() - lastLogTime > logInterval)) {
+    logDataToSD();
+    lastLogTime = millis();
+    yield();  // Prevenir watchdog timeout
+  }
+  
+  // ============ TEST PSRAM (solo si está habilitado) ============
+#if defined(RP2350_PSRAM_CS)
+  if (enablePSRAMTests && psramAvailable && (millis() - lastPSRAMTest > psramTestInterval)) {
+    if (testPSRAM()) {
+      psramTestsPassed++;
+      Serial.print("PSRAM test #");
+      Serial.print(psramTestsPassed);
+      Serial.println(": PASS");
+    }
+    lastPSRAMTest = millis();
+    yield();  // Prevenir watchdog timeout
+  }
+#endif
+  
+  // ============ HEARTBEAT LED ============
+  frameCount++;
+  if (millis() - lastHeartbeat > 1000) {
+    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
+    lastHeartbeat = millis();
+    
+    // Monitorear heap memory
+    int freeHeap = rp2040.getFreeHeap();
+    
+    // Log estadísticas cada segundo
+    Serial.print("F:");
+    Serial.print(frameCount);
+    Serial.print(" | Up:");
+    Serial.print(millis() / 1000);
+    Serial.print("s | Heap:");
+    Serial.print(freeHeap / 1024);
+    Serial.print("KB");
+    
+    // Advertencia si hay pérdida de memoria
+    if (lastFreeHeap > 0 && freeHeap < lastFreeHeap - 1024) {
+      Serial.print(" | WARN: -");
+      Serial.print((lastFreeHeap - freeHeap) / 1024);
+      Serial.print("KB!");
+    }
+    Serial.println();
+    
+    lastFreeHeap = freeHeap;
+  }
+  
+  yield();  // Dar tiempo al sistema
+  delay(50);  // Aumentado a 50ms para reducir más la carga
 }
 
 void drawCube() {
-  // Array para vértices proyectados
   int projected[8][2];
   
-  // Proyectar cada vértice
+  // Proyectar vértices
   for (int i = 0; i < 8; i++) {
     float x = vertices[i][0];
     float y = vertices[i][1];
     float z = vertices[i][2];
     
-    // Rotar en X
+    // Rotación X
     float rad = angleX * PI / 180;
     float y1 = y * cos(rad) - z * sin(rad);
     float z1 = y * sin(rad) + z * cos(rad);
     
-    // Rotar en Y
+    // Rotación Y
     rad = angleY * PI / 180;
     float x2 = x * cos(rad) + z1 * sin(rad);
     float z2 = -x * sin(rad) + z1 * cos(rad);
     
-    // Rotar en Z
+    // Rotación Z
     rad = angleZ * PI / 180;
     float x3 = x2 * cos(rad) - y1 * sin(rad);
     float y3 = x2 * sin(rad) + y1 * cos(rad);
     
-    // Proyección ortográfica
+    // Proyección
     projected[i][0] = centerX + (int)(x3 * scale);
     projected[i][1] = centerY + (int)(y3 * scale);
   }
   
-  // Dibujar aristas
+  // Dibujar solo aristas (sin círculos para reducir carga)
   for (int i = 0; i < 12; i++) {
     int v1 = edges[i][0];
     int v2 = edges[i][1];
     
-    // Color basado en la profundidad
     uint16_t color;
-    if (i < 4) color = 0xF800;      // Rojo - cara frontal
-    else if (i < 8) color = 0x001F; // Azul - cara trasera
-    else color = 0x07E0;             // Verde - conexiones
+    if (i < 4) color = 0xF800;      // Rojo
+    else if (i < 8) color = 0x001F; // Azul
+    else color = 0x07E0;            // Verde
     
     display.drawLine(
       projected[v1][0], projected[v1][1],
@@ -325,36 +629,219 @@ void drawCube() {
     );
   }
   
-  // Dibujar vértices
+  // Vértices simplificados: solo puntos pequeños en vez de círculos
   for (int i = 0; i < 8; i++) {
-    display.fillCircle(projected[i][0], projected[i][1], 2, 0xFFFF);
+    display.drawPixel(projected[i][0], projected[i][1], 0xFFFF);
+    display.drawPixel(projected[i][0]+1, projected[i][1], 0xFFFF);
+    display.drawPixel(projected[i][0], projected[i][1]+1, 0xFFFF);
+    display.drawPixel(projected[i][0]+1, projected[i][1]+1, 0xFFFF);
   }
 }
 
+void drawAudioGraph() {
+  // Gráfica de audio en esquina inferior derecha
+  const int graphX = 160;       // Posición X inicial
+  const int graphY = 180;       // Posición Y inicial  
+  const int graphWidth = 155;   // Ancho de la gráfica
+  const int graphHeight = 30;   // Alto de la gráfica
+  const int maxRMS = 5000;      // Escala máxima para normalizar
+  
+  // Fondo de la gráfica (negro con borde)
+  display.drawRect(graphX, graphY, graphWidth, graphHeight, 0x528A);  // Borde gris
+  display.fillRect(graphX+1, graphY+1, graphWidth-2, graphHeight-2, 0x0000);  // Fondo negro
+  
+  // Dibujar línea base (centro)
+  int centerLine = graphY + graphHeight/2;
+  for (int x = graphX; x < graphX + graphWidth; x += 4) {
+    display.drawPixel(x, centerLine, 0x2104);  // Línea punteada gris oscuro
+  }
+  
+  // Dibujar historial de audio (últimos 64 valores)
+  int samplesPerPixel = AUDIO_HISTORY_SIZE / (graphWidth - 4);
+  if (samplesPerPixel < 1) samplesPerPixel = 1;
+  
+  for (int x = 0; x < graphWidth - 4; x++) {
+    // Calcular índice en el historial circular
+    int histIndex = (audioHistoryIndex + x * samplesPerPixel) % AUDIO_HISTORY_SIZE;
+    int value = audioHistory[histIndex];
+    
+    // Normalizar a altura de gráfica
+    int normalizedHeight = map(value, 0, maxRMS, 0, (graphHeight-4)/2);
+    normalizedHeight = constrain(normalizedHeight, 0, (graphHeight-4)/2);
+    
+    // Calcular color según nivel (gradiente verde -> amarillo -> rojo)
+    uint16_t color;
+    if (value < 1500) {
+      color = 0x07E0;  // Verde
+    } else if (value < 3500) {
+      color = 0xFFE0;  // Amarillo
+    } else {
+      color = 0xF800;  // Rojo
+    }
+    
+    // Dibujar barra vertical desde centro
+    int barX = graphX + 2 + x;
+    if (normalizedHeight > 0) {
+      // Dibujar hacia arriba y abajo desde el centro
+      display.drawFastVLine(barX, centerLine - normalizedHeight, normalizedHeight, color);
+      display.drawFastVLine(barX, centerLine, normalizedHeight, color);
+    } else {
+      // Sin señal, solo punto en el centro
+      display.drawPixel(barX, centerLine, 0x2104);
+    }
+  }
+  
+  // Etiqueta "AUDIO"
+  display.setCursor(graphX + 2, graphY - 8);
+  display.setTextSize(1);
+  display.setTextColor(0x07FF);  // Cyan
+  display.print("AUDIO");
+  
+  // Indicador de pico (si hay señal alta)
+  if (audioLevelRMS > 4000) {
+    display.fillCircle(graphX + graphWidth - 5, graphY - 4, 2, 0xF800);  // LED rojo
+  }
+}
+
+void countFiles() {
+  Serial.println("\n--- Archivos en SD ---");
+  fileCount = 0;
+  
+  File root = SDFS.open("/", "r");
+  if (!root || !root.isDirectory()) {
+    Serial.println("Error abriendo raíz");
+    return;
+  }
+  
+  File file = root.openNextFile();
+  while (file) {
+    fileCount++;
+    
+    // Solo mostrar primeros 10 para ahorrar RAM
+    if (fileCount <= 10) {
+      Serial.print("  ");
+      if (file.isDirectory()) {
+        Serial.print("[DIR]  ");
+      } else {
+        Serial.print("[FILE] ");
+      }
+      Serial.print(file.name());
+      Serial.print(" (");
+      Serial.print(file.size());
+      Serial.println(" bytes)");
+    }
+    
+    file.close();
+    yield();  // Dar tiempo entre archivos
+    file = root.openNextFile();
+  }
+  root.close();
+  
+  Serial.print("Total: ");
+  Serial.print(fileCount);
+  Serial.println(" archivos\n");
+  yield();
+}
+
+void createLogFile() {
+  Serial.println("--- Creando archivo de log ---");
+  
+  File logFile = SDFS.open("/imu_log.csv", "w");
+  if (logFile) {
+    logFile.println("timestamp,gyroX,gyroY,gyroZ,accelX,accelY,accelZ");
+    logFile.close();
+    Serial.println("Archivo imu_log.csv creado");
+  } else {
+    Serial.println("Error creando archivo log");
+  }
+  
+  // Crear archivo de audio si PDM está disponible
+  if (pdmAvailable) {
+    File audioFile = SDFS.open("/audio_log.csv", "w");
+    if (audioFile) {
+      audioFile.println("timestamp,rms_level");
+      audioFile.close();
+      Serial.println("Archivo audio_log.csv creado");
+    }
+  }
+}
+
+void logDataToSD() {
+  // Log IMU data si está activo
+  if (imuControl) {
+    File logFile = SDFS.open("/imu_log.csv", "a");
+    if (logFile) {
+      logFile.print(millis());
+      logFile.print(",");
+      logFile.print(imu.data.gyroX);
+      logFile.print(",");
+      logFile.print(imu.data.gyroY);
+      logFile.print(",");
+      logFile.print(imu.data.gyroZ);
+      logFile.print(",");
+      logFile.print(imu.data.accelX);
+      logFile.print(",");
+      logFile.print(imu.data.accelY);
+      logFile.print(",");
+      logFile.println(imu.data.accelZ);
+      logFile.flush();
+      logFile.close();
+      Serial.print(".");  // Indicador visual
+    }
+  }
+  
+  // Log audio data si PDM está disponible
+  if (pdmAvailable && audioLevelRMS > 0) {
+    File audioFile = SDFS.open("/audio_log.csv", "a");
+    if (audioFile) {
+      audioFile.print(millis());
+      audioFile.print(",");
+      audioFile.println(audioLevelRMS);
+      audioFile.flush();
+      audioFile.close();
+      Serial.print("a");  // Indicador de audio
+    }
+  }
+  
+  yield();  // Dar tiempo al sistema después de SD
+}
+
+// ============ FUNCIONES PSRAM ============
+#if defined(RP2350_PSRAM_CS)
+bool testPSRAM() {
+  // Test ULTRA rápido: solo 64 bytes con patrón simple
+  // Generar patrón directo en PSRAM
+  for (int i = 0; i < PSRAM_TEST_SIZE; i++) {
+    psramTestData[i] = (uint8_t)(i & 0xFF);
+  }
+  
+  // Copiar a buffer PSRAM
+  memcpy(psramBuffer, psramTestData, PSRAM_TEST_SIZE);
+  
+  // Verificar solo cada 8 bytes (ultra reducido)
+  for (int i = 0; i < PSRAM_TEST_SIZE; i += 8) {
+    if (psramBuffer[i] != psramTestData[i]) {
+      Serial.println("PSRAM test FAIL!");
+      return false;
+    }
+  }
+  
+  // Actualizar info de heap
+  psramFreeKB = rp2040.getFreePSRAMHeap() / 1024;
+  
+  return true;
+}
+#endif
 ```
 
 ### Features Implemented
 
-[OK] **Memory Safe**: All large buffers in PSRAM  
+[OK] **Memory Safe**: PSRAM-eligible buffers isolated from SRAM  
 [OK] **CPU Efficient**: 10 FPS display with partial updates  
 [OK] **Responsive**: Strategic yields prevent watchdog timeouts  
 [OK] **Monitored**: Real-time heap and system status  
 [OK] **Resilient**: Non-critical components don't crash system  
-
----
-
-## Performance Results
-
-After optimization:
-
-| Metric | Before | After | Improvement |
-|--------|--------|-------|-------------|
-| Free RAM @ startup | 115 KB | 125 KB | +8.7% |
-| Free RAM stable | 18 KB | 122 KB | +578% |
-| Time to crash | ~1 min | 30+ min | **+2800%** |
-| CPU usage | 95% | 60% | -35% |
-| Display FPS | 33 | 10 | Sufficient |
-| Pixels/frame | 76,800 | 15,600 | -80% |
+[OK] **Audio Capture**: PDM microphone level monitoring and logging  
 
 ---
 
@@ -367,61 +854,9 @@ Run through these steps to validate:
 - [ ] **MicroSD**: Log file grows with entries every 5 seconds
 - [ ] **Memory**: Heap stays stable (±5 KB variation)
 - [ ] **Stability**: System runs for 30+ minutes without crash
-- [ ] **EEPROM**: Optional I²C read/write works
+- [ ] **IMU (BMI270)**: Gyro/accel data rotates the cube via I²C
 - [ ] **PSRAM**: External memory accessible and stable
-
----
-
-## Advanced Optimization Tips
-
-### 1. Use Core 1 for Display Only
-
-```cpp
-void setup1() {
-  // Core 1 setup
-}
-
-void loop1() {
-  // Dedicated display updates on Core 1
-  while (1) {
-    updateDisplayFast();
-  }
-}
-```
-
-Future enhancement: Move HDMI rendering to second CPU core.
-
-### 2. Low-Power Mode
-
-```cpp
-void enableLowPower() {
-  if (rp2040.getFreeHeap() < 50*1024) {
-    // Reduce display refresh
-    DISPLAY_UPDATE_INTERVAL = 200;  // 5 FPS
-    LOG_INTERVAL = 30000;            // 30 seconds
-    
-    Serial.println("Low-power mode activated");
-  }
-}
-```
-
-### 3. Watchdog Timer
-
-```cpp
-#include <hardware/watchdog.h>
-
-void setup() {
-  // 8 second watchdog with automatic reboot
-  watchdog_enable(8000, 1);
-  
-  Serial.println("Watchdog enabled");
-}
-
-void loop() {
-  // Reset watchdog periodically
-  watchdog_update();
-}
-```
+- [ ] **PDM Microphone**: Audio level detected and logged
 
 ---
 
@@ -433,6 +868,18 @@ void loop() {
 | High CPU, slow display | Full-screen rendering | Use partial updates |
 | Memory doesn't stabilize | Fragmentation | Check for memory leaks in loops |
 | I²C device not found | Bus configuration | Verify GPIO pins, check pull-ups |
+
+---
+
+## Functionality 
+
+The following video, is a functionality video of the code: 
+
+<div align="center">
+  <img src="./assets/completeapp.gif" alt="Complete Application Demo" width="600">
+  <br>
+  <em>HDMI cube rendering, IMU control, SD logging, PSRAM and PDM audio running together.</em>
+</div>
 
 ---
 
@@ -451,7 +898,7 @@ Your RP2350 is now:
 2. Implement touch screen input
 3. Add wireless communication (WiFi/Bluetooth)
 4. Create web interface for monitoring
-5. Implement data encryption for EEPROM
+5. Add audio-triggered event logging (start SD logging on loud sound)
 
 ---
 
@@ -459,7 +906,6 @@ Your RP2350 is now:
 
 - [RP2350 Datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf)
 - [Arduino-Pico GitHub](https://github.com/earlephilhower/arduino-pico)
-- [UNIT Electronics Community](https://github.com/Cesarbautista10/pulsar_rp2350)
 
 ---
 
