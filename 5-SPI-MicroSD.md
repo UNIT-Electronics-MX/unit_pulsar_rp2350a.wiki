@@ -293,7 +293,7 @@ void loop() {
 ### Expected Output
 
 ```
-📁 Directory Listing:
+Directory Listing:
 
 [DIR]  DATA
 [FILE] test.txt (56 bytes)
